@@ -1,0 +1,33 @@
+{
+  "manifest_version": 3,
+  "name": "洛谷 AI 陪练",
+  "version": "1.0.0",
+  "description": "把洛谷的题目和你写的代码一键发给 AI，只给思路、挑错和边界检查，不直接给 AC 代码。",
+  "permissions": ["storage"],
+  "host_permissions": ["*://*.luogu.com.cn/*", "https://*/*"],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["*://*.luogu.com.cn/*"],
+      "js": ["page-bridge.js"],
+      "world": "MAIN",
+      "run_at": "document_start",
+      "all_frames": true
+    },
+    {
+      "matches": ["*://*.luogu.com.cn/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle",
+      "all_frames": true
+    }
+  ],
+  "options_ui": {
+    "page": "options.html",
+    "open_in_tab": true
+  },
+  "action": {
+    "default_title": "洛谷 AI 陪练（Alt+A）"
+  }
+}

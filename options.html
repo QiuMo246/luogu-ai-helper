@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>洛谷 AI 陪练 · 设置</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 40px 20px; min-height: 100vh;
+    background: radial-gradient(1200px 600px at 20% -10%, #2a2350 0%, #101017 55%);
+    color: #e9e9f2; font-family: -apple-system, "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+  }
+  .wrap { max-width: 680px; margin: 0 auto; }
+  h1 { font-size: 20px; margin: 0 0 6px; }
+  .sub { color: #8b8ba3; font-size: 13px; margin-bottom: 26px; }
+  .card { background: #17171d; border: 1px solid #2b2b38; border-radius: 16px; padding: 20px; margin-bottom: 18px; }
+  label { display: block; font-size: 12.5px; color: #b9b9d0; margin: 14px 0 6px; }
+  label:first-of-type { margin-top: 0; }
+  input, textarea {
+    width: 100%; background: #101017; color: #e9e9f2; border: 1px solid #2f2f3d;
+    border-radius: 10px; padding: 9px 11px; font-size: 13px; outline: none; font-family: inherit;
+  }
+  input:focus, textarea:focus { border-color: #6d5bd0; }
+  textarea { resize: vertical; min-height: 120px; line-height: 1.6; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .row > div { flex: 1; min-width: 180px; }
+  .presets { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  button {
+    background: linear-gradient(145deg, #7c5cff, #4f46e5); color: #fff; border: none;
+    border-radius: 9px; padding: 9px 18px; font-size: 13px; cursor: pointer;
+  }
+  button.ghost { background: #21212b; border: 1px solid #2f2f3d; color: #c9c9dc; padding: 6px 12px; font-size: 12px; }
+  button.ghost:hover { border-color: #6d5bd0; color: #fff; }
+  button:disabled { opacity: .55; cursor: default; }
+  .foot { display: flex; align-items: center; gap: 12px; margin-top: 18px; }
+  #status { font-size: 12.5px; color: #8b8ba3; white-space: pre-wrap; flex: 1; }
+  .ok { color: #7ee2a8 !important; }
+  .bad { color: #ff8a8a !important; }
+  .tip { font-size: 11.5px; color: #6f6f88; margin-top: 8px; line-height: 1.6; }
+  code { background: #23232e; padding: 1px 5px; border-radius: 4px; font-size: 11.5px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🐾 洛谷 AI 陪练 · 设置</h1>
+  <div class="sub">所有配置只存在这台浏览器的本地存储里，不会上传到别处。</div>
+
+  <div class="card">
+    <label>Base URL（OpenAI 兼容接口，填到 /v1 或 /v4 就行）</label>
+    <input id="baseUrl" placeholder="https://open.bigmodel.cn/api/paas/v4" />
+    <div class="presets">
+      <button class="ghost" data-preset="zhipu|https://open.bigmodel.cn/api/paas/v4|glm-4-flash">智谱 · glm-4-flash（免费）</button>
+      <button class="ghost" data-preset="bailian|https://dashscope.aliyuncs.com/compatible-mode/v1|qwen3-coder-flash">阿里百炼 · qwen3-coder-flash</button>
+      <button class="ghost" data-preset="openrouter|https://openrouter.ai/api/v1|qwen/qwen3-coder:free">OpenRouter · qwen3-coder:free</button>
+      <button class="ghost" data-preset="deepseek|https://api.deepseek.com/v1|deepseek-chat">DeepSeek · deepseek-chat</button>
+    </div>
+    <div class="tip">只想填到 <code>/v1</code> 这种层级，扩展会自己接 <code>/chat/completions</code>。别把 <code>/responses</code> 塞进来。</div>
+
+    <label>模型名</label>
+    <input id="model" placeholder="glm-4-flash" />
+
+    <label>API Key</label>
+    <input id="apiKey" type="password" placeholder="粘贴你的 key" autocomplete="off" />
+    <div class="tip">⚠️ 别用推理型模型（<code>glm-4.5-flash</code>、<code>deepseek-r1</code>、<code>GLM-Z1</code>），它们的正文是空的，面板会一片空白。</div>
+
+    <div class="row" style="margin-top:14px">
+      <div><label style="margin-top:0">温度</label><input id="temperature" type="number" step="0.1" min="0" max="1.5" /></div>
+      <div><label style="margin-top:0">最大回复 token</label><input id="maxTokens" type="number" step="128" min="128" max="8192" /></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <label style="margin-top:0">系统提示词（决定它怎么教你）</label>
+    <textarea id="systemPrompt"></textarea>
+    <div class="presets">
+      <button class="ghost" id="resetPrompt">恢复默认教练设定</button>
+    </div>
+  </div>
+
+  <div class="foot">
+    <button id="save">保存</button>
+    <button class="ghost" id="test">测试连接</button>
+    <div id="status">还没测试</div>
+  </div>
+</div>
+<script src="options.js"></script>
+</body>
+</html>
