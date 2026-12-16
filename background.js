@@ -4,8 +4,8 @@
  */
 
 const DEFAULTS = {
-  baseUrl: 'https://open.bigmodel.cn/api/paas/v4',
-  model: 'glm-4-flash',
+  baseUrl: 'https://api.deepseek.com/v1',
+  model: 'deepseek-chat',
   apiKey: '',
   temperature: 0.6,
   maxTokens: 1500,
@@ -32,14 +32,14 @@ chrome.runtime.onConnect.addListener((port) => {
     if (!apiKey) {
       safePost(port, {
         type: 'error',
-        message: '还没填 API Key。点面板右上角 ⚙ 打开设置，填 Base URL、模型名和 Key 就能用了。'
+        message: '还没填 API Key。点面板右上角 ⚙ 打开设置，选好 AI 提供商并填上模型名和 Key 就能用了。'
       });
       return;
     }
     if (!baseUrl) {
       safePost(port, {
         type: 'error',
-        message: 'Base URL 是空的，去 ⚙ 设置里填，例如 https://open.bigmodel.cn/api/paas/v4'
+        message: 'Base URL 是空的，去 ⚙ 设置里选一个 AI 提供商，或在「自定义」里填，例如 https://api.deepseek.com/v1'
       });
       return;
     }
@@ -133,7 +133,7 @@ chrome.runtime.onConnect.addListener((port) => {
       safePost(port, {
         type: 'error',
         message:
-          '模型返回了空内容。多半是推理型模型（reasoning）把话写进了 reasoning_content，换成 glm-4-flash 或 qwen3-coder-flash 这类非推理模型。'
+          '模型返回了空内容。多半是推理型模型（reasoning）把话写进了 reasoning_content，换成 deepseek-chat 或 qwen/qwen3-coder:free 这类非推理模型。'
       });
     } else {
       safePost(port, { type: 'done' });

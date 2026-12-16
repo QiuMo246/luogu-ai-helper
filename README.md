@@ -11,6 +11,7 @@
 - 抓不到代码时可以手动粘贴一次，之后一直用
 - 页面右下角浮窗，流式输出，支持四个快捷提问：帮我找错 / 给我思路 / 检查边界 / 算复杂度
 - 快捷键 `Alt+A` 开合面板，`Ctrl+Enter` 发送
+- 设置页可切换 AI 提供商：内置 DeepSeek、OpenRouter，也可以填自定义的 OpenAI 兼容接口；每家提供商的 API Key 分开保存
 - 纯 OpenAI 兼容协议，换 baseUrl 和模型名就能接智谱 / 阿里百炼 / OpenRouter / DeepSeek 等
 
 ## 安装（未打包扩展）
@@ -23,26 +24,19 @@
 
 ## 配置
 
-在设置页填三项，然后点「测试连接」：
+在设置页先选 AI 提供商，再确认模型名和 API Key，然后点「保存设置」或「测试连接」：
 
-| 字段 | 说明 |
-|---|---|
-| Base URL | 填到 `/v1` 或 `/v4` 这一层，扩展会自己拼 `/chat/completions` |
-| 模型名 | 例如 `glm-4-flash` |
-| API Key | 你的 key |
-
-> **别把 `/responses` 之类的路径塞进 Base URL**，那是另一套协议，会 404。
-
-常见服务商：
-
-| 服务商 | Base URL | 模型 |
+| 提供商 | Base URL | 默认模型 |
 |---|---|---|
-| 智谱 | `https://open.bigmodel.cn/api/paas/v4` | `glm-4-flash`（免费） |
-| 阿里百炼 | `https://dashscope.aliyuncs.com/compatible-mode/v1` | `qwen3-coder-flash` |
-| OpenRouter | `https://openrouter.ai/api/v1` | `qwen/qwen3-coder:free` |
 | DeepSeek | `https://api.deepseek.com/v1` | `deepseek-chat` |
+| OpenRouter | `https://openrouter.ai/api/v1` | `qwen/qwen3-coder:free` |
+| 自定义 | 自己填到 `/v1` 或 `/v4` 这一层 | 自己填，例如 `glm-4-flash` |
 
-**别用推理型模型**（`glm-4.5-flash`、`deepseek-r1`、`GLM-Z1` 这类）：正文会写进 `reasoning_content`，`content` 是空的，面板一片空白。
+- 内置提供商的 Base URL 固定，模型名仍可修改（比如换成 OpenRouter 上其他的 `:free` 模型）。
+- 选择「自定义」时可以填任意 OpenAI 兼容接口；扩展会自己拼 `/chat/completions`，别把 `/responses` 之类的路径塞进 Base URL，否则会 404。
+- 每个提供商的模型名和 API Key 分开记住，切换提供商不会覆盖另一家的配置。旧版配置会自动放进「自定义」里保留。
+
+**别用推理型模型**（`deepseek-r1`、`glm-4.5-flash`、`GLM-Z1` 这类）：正文会写进 `reasoning_content`，`content` 是空的，面板一片空白。
 
 ## 安全说明
 

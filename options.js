@@ -9,9 +9,36 @@ const DEFAULT_PROMPT = [
   '6. 如果代码看起来是对的，就检查边界：n=1、极大值、int 溢出、数组大小、多组测试。'
 ].join('\n');
 
+const PROVIDERS = {
+  deepseek: {
+    label: 'DeepSeek',
+    baseUrl: 'https://api.deepseek.com/v1',
+    model: 'deepseek-chat',
+    keyPlaceholder: '粘贴 DeepSeek 的 API Key',
+    tip: 'DeepSeek 的地址已固定，扩展会自己接上 /chat/completions。'
+  },
+  openrouter: {
+    label: 'OpenRouter',
+    baseUrl: 'https://openrouter.ai/api/v1',
+    model: 'qwen/qwen3-coder:free',
+    keyPlaceholder: '粘贴 OpenRouter 的 API Key',
+    tip: 'OpenRouter 的地址已固定；免费模型名通常以 :free 结尾，额度有限。'
+  },
+  custom: {
+    label: '自定义',
+    baseUrl: '',
+    model: '',
+    keyPlaceholder: '粘贴这家服务的 API Key',
+    tip: '填到 /v1 或 /v4 这一层，扩展会自己接上 /chat/completions，别把 /responses 塞进地址。'
+  }
+};
+
+const PROVIDER_IDS = Object.keys(PROVIDERS);
+const DEFAULT_PROVIDER = 'deepseek';
+
 const DEFAULTS = {
-  baseUrl: 'https://open.bigmodel.cn/api/paas/v4',
-  model: 'glm-4-flash',
+  baseUrl: PROVIDERS.deepseek.baseUrl,
+  model: PROVIDERS.deepseek.model,
   apiKey: '',
   temperature: 0.6,
   maxTokens: 1500,
@@ -19,6 +46,10 @@ const DEFAULTS = {
 };
 
 const $ = (id) => document.getElementById(id);
+const providerRadios = () => document.querySelectorAll('input[name="provider"]');
+
+let activeProvider = DEFAULT_PROVIDER;
+let profiles = emptyProfiles();
 
 function setStatus(text, cls) {
   const el = $('status');
@@ -26,42 +57,178 @@ function setStatus(text, cls) {
   el.className = cls || '';
 }
 
-async function load() {
-  const cfg = await chrome.storage.local.get(DEFAULTS);
-  $('baseUrl').value = cfg.baseUrl || '';
-  $('model').value = cfg.model || '';
-  $('apiKey').value = cfg.apiKey || '';
-  $('temperature').value = cfg.temperature;
-  $('maxTokens').value = cfg.maxTokens;
-  $('systemPrompt').value = cfg.systemPrompt || DEFAULT_PROMPT;
+function emptyProfiles() {
+  const out = {};
+  PROVIDER_IDS.forEach((id) => {
+    out[id] = { baseUrl: PROVIDERS[id].baseUrl, model: PROVIDERS[id].model, apiKey: '' };
+  });
+  return out;
 }
 
-function current() {
+function cleanProfile(id, raw) {
+  const base = { baseUrl: PROVIDERS[id].baseUrl, model: PROVIDERS[id].model, apiKey: '' };
+  if (!raw || typeof raw !== 'object') return base;
+  return {
+    baseUrl: typeof raw.baseUrl === 'string' ? raw.baseUrl : base.baseUrl,
+    model: typeof raw.model === 'string' ? raw.model : base.model,
+    apiKey: typeof raw.apiKey === 'string' ? raw.apiKey : base.apiKey
+  };
+}
+
+function normalizeProfiles(raw) {
+  const out = {};
+  PROVIDER_IDS.forEach((id) => {
+    out[id] = cleanProfile(id, raw && raw[id]);
+  });
+  return out;
+}
+
+function inferProvider(baseUrl, savedProvider) {
+  if (PROVIDERS[savedProvider]) return savedProvider;
+  const url = String(baseUrl || '').trim();
+  if (!url) return DEFAULT_PROVIDER;
+  if (/api\.deepseek\.com/i.test(url)) return 'deepseek';
+  if (/openrouter\.ai/i.test(url)) return 'openrouter';
+  return 'custom';
+}
+
+function fillForm(id) {
+  const meta = PROVIDERS[id];
+  const profile = profiles[id] || cleanProfile(id, null);
+  providerRadios().forEach((radio) => {
+    radio.checked = radio.value === id;
+  });
+
+  const isCustom = id === 'custom';
+  $('baseUrl').value = isCustom ? profile.baseUrl : meta.baseUrl;
+  $('baseUrl').readOnly = !isCustom;
+  $('baseUrl').placeholder = isCustom ? 'https://example.com/v1' : meta.baseUrl;
+  $('baseUrlLabel').textContent = isCustom ? 'Base URL（填到 /v1 或 /v4）' : 'Base URL（' + meta.label + ' 已固定）';
+  $('baseTip').textContent = meta.tip;
+
+  $('model').value = profile.model || '';
+  $('model').placeholder = meta.model || '模型名，例如 deepseek-chat 或 qwen3-coder';
+  $('apiKey').value = profile.apiKey || '';
+  $('apiKey').placeholder = meta.keyPlaceholder;
+}
+
+function readForm() {
   return {
     baseUrl: $('baseUrl').value.trim(),
     model: $('model').value.trim(),
-    apiKey: $('apiKey').value.trim(),
+    apiKey: $('apiKey').value.trim()
+  };
+}
+
+function stashCurrent() {
+  const form = readForm();
+  profiles[activeProvider] = cleanProfile(activeProvider, {
+    baseUrl: activeProvider === 'custom' ? form.baseUrl : PROVIDERS[activeProvider].baseUrl,
+    model: form.model,
+    apiKey: form.apiKey
+  });
+}
+
+function current() {
+  const form = readForm();
+  return {
+    provider: activeProvider,
+    baseUrl: activeProvider === 'custom' ? form.baseUrl : PROVIDERS[activeProvider].baseUrl,
+    model: form.model,
+    apiKey: form.apiKey,
     temperature: Number($('temperature').value) || 0.6,
     maxTokens: Number($('maxTokens').value) || 1500,
     systemPrompt: $('systemPrompt').value
   };
 }
 
+function validate(cfg) {
+  if (!cfg.baseUrl) {
+    return cfg.provider === 'custom' ? '自定义提供商的 Base URL 不能为空' : 'Base URL 不能为空';
+  }
+  if (!/^https?:\/\//i.test(cfg.baseUrl)) return 'Base URL 需要以 http:// 或 https:// 开头';
+  if (!cfg.model) return '模型名不能为空';
+  if (!cfg.apiKey) return 'API Key 不能为空';
+  return '';
+}
+
+async function persist(cfg) {
+  stashCurrent();
+  const snapshot = {};
+  PROVIDER_IDS.forEach((id) => {
+    snapshot[id] = profiles[id];
+  });
+  await chrome.storage.local.set({
+    provider: cfg.provider,
+    baseUrl: cfg.baseUrl,
+    model: cfg.model,
+    apiKey: cfg.apiKey,
+    temperature: cfg.temperature,
+    maxTokens: cfg.maxTokens,
+    systemPrompt: cfg.systemPrompt,
+    profiles: snapshot
+  });
+}
+
+async function load() {
+  const raw = await chrome.storage.local.get([
+    'provider',
+    'profiles',
+    'baseUrl',
+    'model',
+    'apiKey',
+    'temperature',
+    'maxTokens',
+    'systemPrompt'
+  ]);
+  profiles = normalizeProfiles(raw.profiles);
+
+  const hasProfiles =
+    raw.profiles &&
+    typeof raw.profiles === 'object' &&
+    PROVIDER_IDS.some((id) => raw.profiles[id] && typeof raw.profiles[id] === 'object');
+
+  activeProvider = inferProvider(raw.baseUrl, raw.provider);
+
+  if (hasProfiles) {
+    const saved = profiles[activeProvider];
+    if (raw.baseUrl || raw.model || raw.apiKey) {
+      profiles[activeProvider] = cleanProfile(activeProvider, {
+        baseUrl: activeProvider === 'custom' ? raw.baseUrl || saved.baseUrl : PROVIDERS[activeProvider].baseUrl,
+        model: raw.model || saved.model,
+        apiKey: raw.apiKey || saved.apiKey
+      });
+    }
+  } else if (raw.baseUrl || raw.model || raw.apiKey) {
+    // 兼容旧版配置：把原来的 Base URL / 模型 / Key 原样放进对应的提供商档案
+    profiles[activeProvider] = cleanProfile(activeProvider, {
+      baseUrl: raw.baseUrl || PROVIDERS[activeProvider].baseUrl,
+      model: raw.model || PROVIDERS[activeProvider].model,
+      apiKey: raw.apiKey || ''
+    });
+  }
+
+  fillForm(activeProvider);
+  $('temperature').value = raw.temperature !== undefined ? raw.temperature : DEFAULTS.temperature;
+  $('maxTokens').value = raw.maxTokens !== undefined ? raw.maxTokens : DEFAULTS.maxTokens;
+  $('systemPrompt').value = raw.systemPrompt || DEFAULT_PROMPT;
+}
+
 async function save() {
   const cfg = current();
-  if (!cfg.baseUrl) return setStatus('Base URL 不能为空', 'bad');
-  if (!cfg.model) return setStatus('模型名不能为空', 'bad');
-  if (!cfg.apiKey) return setStatus('API Key 不能为空', 'bad');
-  await chrome.storage.local.set(cfg);
-  setStatus('已保存 ' + new Date().toLocaleTimeString(), 'ok');
+  const err = validate(cfg);
+  if (err) return setStatus(err, 'bad');
+  await persist(cfg);
+  setStatus('已保存 ' + new Date().toLocaleTimeString() + ' · 当前：' + PROVIDERS[cfg.provider].label, 'ok');
 }
 
 async function test() {
   const cfg = current();
-  if (!cfg.baseUrl || !cfg.model || !cfg.apiKey) return setStatus('先把三项都填上再测试', 'bad');
-  await chrome.storage.local.set(cfg);
+  const err = validate(cfg);
+  if (err) return setStatus(err, 'bad');
+  await persist(cfg);
   $('test').disabled = true;
-  setStatus('正在请求 ' + cfg.model + ' …');
+  setStatus('正在请求 ' + PROVIDERS[cfg.provider].label + ' · ' + cfg.model + ' …');
   const started = Date.now();
   try {
     const res = await fetch(cfg.baseUrl.replace(/\/+$/, '') + '/chat/completions', {
@@ -90,7 +257,10 @@ async function test() {
       setStatus('通了，但正文是空的 —— 这个模型是推理型，换一个吧', 'bad');
       return;
     }
-    setStatus('✅ 通了（' + (Date.now() - started) + 'ms）· 回复：' + content.trim().slice(0, 60), 'ok');
+    setStatus(
+      '✅ 通了（' + (Date.now() - started) + 'ms）· ' + PROVIDERS[cfg.provider].label + ' 回复：' + content.trim().slice(0, 60),
+      'ok'
+    );
   } catch (e) {
     setStatus('请求异常：' + (e && e.message ? e.message : String(e)), 'bad');
   } finally {
@@ -98,12 +268,13 @@ async function test() {
   }
 }
 
-document.querySelectorAll('[data-preset]').forEach((btn) => {
-  btn.addEventListener('click', () => {
-    const parts = btn.dataset.preset.split('|');
-    $('baseUrl').value = parts[1];
-    $('model').value = parts[2];
-    setStatus('已填入 ' + parts[2] + '，记得点保存', '');
+providerRadios().forEach((radio) => {
+  radio.addEventListener('change', () => {
+    if (!radio.checked || radio.value === activeProvider) return;
+    stashCurrent();
+    activeProvider = radio.value;
+    fillForm(activeProvider);
+    setStatus('已切到 ' + PROVIDERS[activeProvider].label + '，点「保存设置」后生效', '');
   });
 });
 
