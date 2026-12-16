@@ -275,61 +275,224 @@
 
   /* ---------------- 样式与 DOM ---------------- */
 
+  const PET_SVG = `<svg viewBox="0 0 48 48" aria-hidden="true" focusable="false" fill="currentColor"><ellipse cx="11.5" cy="18.5" rx="4.2" ry="5.4" transform="rotate(-24 11.5 18.5)"/><ellipse cx="21" cy="11.8" rx="4.2" ry="5.5" transform="rotate(-8 21 11.8)"/><ellipse cx="31" cy="12.4" rx="4.2" ry="5.5" transform="rotate(10 31 12.4)"/><ellipse cx="39" cy="20.5" rx="4.2" ry="5.4" transform="rotate(25 39 20.5)"/><path d="M24 23.5c-6.1 0-11.3 4.5-12.5 10.2-.8 3.7 1.7 6.1 5 5.2 3.1-.9 4.8-1.2 7.5-1.2s4.4.3 7.5 1.2c3.3.9 5.8-1.5 5-5.2C35.3 28 30.1 23.5 24 23.5Z"/></svg>`;
+  const ICONS = {
+    refresh: `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.34 5.66"/><path d="M20 4v7h-7"/></svg>`,
+    paste: `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="5" width="13" height="16" rx="2"/><path d="M9 5.5V4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v1.5M9 11h6M9 15h6"/></svg>`,
+    settings: `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-2.83 2.83-.06-.06a1.7 1.7 0 0 0-1.88-.34 1.7 1.7 0 0 0-1.03 1.56V21h-4v-.08A1.7 1.7 0 0 0 8.94 19.4a1.7 1.7 0 0 0-1.88.34l-.06.06-2.83-2.83.06-.06A1.7 1.7 0 0 0 4.57 15 1.7 1.7 0 0 0 3 14H3v-4h.08A1.7 1.7 0 0 0 4.6 8.94a1.7 1.7 0 0 0-.34-1.88L4.2 7l2.83-2.83.06.06A1.7 1.7 0 0 0 9 4.57 1.7 1.7 0 0 0 10 3h4v.08a1.7 1.7 0 0 0 1.06 1.52 1.7 1.7 0 0 0 1.88-.34L17 4.2 19.8 7l-.06.06a1.7 1.7 0 0 0-.34 1.88A1.7 1.7 0 0 0 21 10h.08v4H21a1.7 1.7 0 0 0-1.6 1Z"/></svg>`,
+    close: `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg>`,
+    send: `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m21 3-8.5 18-2.1-7.4L3 11.5 21 3Z"/><path d="m10.4 13.6 4.2-4.2"/></svg>`,
+    code: `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m8 8-4 4 4 4M16 8l4 4-4 4M14 5l-4 14"/></svg>`,
+    doc: `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v5h4M9 12h6M9 16h5"/></svg>`
+  };
+
   const CSS = `
-  :host { all: initial; }
-  * { box-sizing: border-box; font-family: -apple-system, "Segoe UI", "Microsoft YaHei", system-ui, sans-serif; }
-  .lu-fab {
-    position: fixed; right: 22px; bottom: 96px; width: 54px; height: 54px; border-radius: 50%;
-    background: linear-gradient(145deg, #7c5cff, #4f46e5); color: #fff; border: none; cursor: pointer;
-    box-shadow: 0 10px 28px rgba(79,70,229,.42); font-size: 24px; z-index: 2147483000;
-    display: flex; align-items: center; justify-content: center; transition: transform .15s ease;
+  :host {
+    all: initial;
+    --lu-ink: #203752;
+    --lu-muted: #5c7188;
+    --lu-blue: #3977bd;
+    --lu-blue-dark: #2c639f;
+    --lu-sky: #e8f2fc;
+    --lu-cloud: #f6faff;
+    --lu-paper: #ffffff;
+    --lu-line: #d4e2ef;
+    --lu-coral: #a94750;
+    --lu-green: #28785b;
   }
-  .lu-fab:hover { transform: scale(1.07); }
+  * { box-sizing: border-box; }
+  *, button, textarea { font-family: "PingFang SC", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif; }
+  button { -webkit-tap-highlight-color: transparent; }
+  button:focus-visible, textarea:focus-visible {
+    outline: 3px solid rgba(57,119,189,.24); outline-offset: 2px;
+  }
+  ::selection { background: #cfe5fa; color: #172c45; }
+  .lu-fab {
+    position: fixed; right: 22px; bottom: 92px; width: 58px; height: 58px; border-radius: 20px;
+    background: var(--lu-blue); color: #fff; border: 0; cursor: pointer;
+    box-shadow: 0 12px 30px rgba(39,76,116,.28); z-index: 2147483000;
+    display: flex; align-items: center; justify-content: center;
+    transition: transform .2s cubic-bezier(.16,1,.3,1), background .2s ease, box-shadow .2s ease;
+  }
+  .lu-fab svg { width: 31px; height: 31px; }
+  .lu-fab:hover { transform: translateY(-3px) rotate(-3deg); background: var(--lu-blue-dark); box-shadow: 0 16px 34px rgba(39,76,116,.32); }
+  .lu-fab:active { transform: translateY(0) scale(.96); }
   .lu-panel {
     position: fixed; right: 22px; bottom: 160px; width: 430px; max-width: calc(100vw - 32px);
-    height: 560px; max-height: calc(100vh - 200px); background: #17171d; color: #e9e9f2;
-    border-radius: 18px; box-shadow: 0 24px 60px rgba(0,0,0,.55); border: 1px solid #2b2b38;
+    height: 600px; max-height: calc(100vh - 190px); max-height: calc(100dvh - 190px);
+    background: var(--lu-paper); color: var(--lu-ink); border: 0; border-radius: 22px;
+    box-shadow: 0 24px 64px rgba(32,55,82,.26);
     display: flex; flex-direction: column; overflow: hidden; z-index: 2147483000;
+    transform-origin: 90% 100%; animation: lu-arrive .28s cubic-bezier(.16,1,.3,1);
   }
-  .lu-head { display: flex; align-items: center; gap: 6px; padding: 12px 14px; border-bottom: 1px solid #262632; }
-  .lu-title { font-size: 13px; font-weight: 600; letter-spacing: .3px; }
-  .lu-sub { font-size: 11px; color: #8b8ba3; margin-top: 2px; }
+  @keyframes lu-arrive {
+    from { opacity: .4; transform: translateY(14px) scale(.97); clip-path: inset(10% 0 0 0 round 22px); }
+    to { opacity: 1; transform: translateY(0) scale(1); clip-path: inset(0 0 0 0 round 22px); }
+  }
+  .lu-head {
+    display: flex; align-items: center; gap: 9px; padding: 14px 14px 13px;
+    background: var(--lu-sky); border-bottom: 1px solid var(--lu-line);
+  }
+  .lu-avatar {
+    position: relative; flex: 0 0 40px; width: 40px; height: 40px; border-radius: 14px;
+    display: grid; place-items: center; background: var(--lu-blue); color: #fff;
+  }
+  .lu-avatar svg { width: 25px; height: 25px; }
+  .lu-avatar::after {
+    content: ""; position: absolute; right: -2px; bottom: -2px; width: 9px; height: 9px;
+    border-radius: 50%; background: #55ad86; border: 2px solid var(--lu-sky);
+  }
+  .lu-panel.is-busy .lu-avatar svg { animation: lu-think 1.15s ease-in-out infinite; }
+  .lu-panel.is-busy .lu-avatar::after { background: #d69b45; }
+  @keyframes lu-think { 0%,100% { transform: rotate(-7deg) translateY(1px); } 50% { transform: rotate(7deg) translateY(-2px); } }
+  .lu-heading { min-width: 0; }
+  .lu-title { font-size: 14px; line-height: 1.25; font-weight: 700; letter-spacing: .01em; }
+  .lu-sub { font-size: 11px; color: var(--lu-muted); margin-top: 4px; }
   .lu-head .lu-spacer { flex: 1; }
-  .lu-icon { background: transparent; border: none; color: #9a9ab5; cursor: pointer; font-size: 15px; padding: 4px 6px; border-radius: 6px; }
-  .lu-icon:hover { background: #262632; color: #fff; }
-  .lu-meta { padding: 8px 14px; font-size: 11px; color: #8b8ba3; border-bottom: 1px solid #22222d; display: flex; gap: 10px; flex-wrap: wrap; }
-  .lu-meta b { color: #b9b9d0; font-weight: 600; }
-  .lu-body-wrap { flex: 1; overflow-y: auto; padding: 12px 14px; }
-  .lu-msg { margin-bottom: 12px; display: flex; }
+  .lu-tools { display: flex; align-items: center; gap: 3px; }
+  .lu-icon {
+    width: 30px; height: 30px; display: grid; place-items: center; padding: 0;
+    background: transparent; border: 0; color: #526d89; cursor: pointer; border-radius: 9px;
+    transition: background .15s ease, color .15s ease;
+  }
+  .lu-icon svg { width: 17px; height: 17px; }
+  .lu-icon:hover { background: rgba(255,255,255,.78); color: var(--lu-blue-dark); }
+  .lu-meta {
+    padding: 10px 14px; display: flex; align-items: center; gap: 7px; flex-wrap: wrap;
+    background: #fbfdff; border-bottom: 1px solid #e5edf5; font-size: 11px; color: var(--lu-muted);
+  }
+  .lu-problem {
+    min-width: 0; flex: 1 1 100%; display: flex; align-items: center; gap: 7px;
+    font-size: 12px; color: var(--lu-ink);
+  }
+  .lu-problem > svg { flex: 0 0 15px; width: 15px; height: 15px; color: var(--lu-blue); }
+  .lu-problem b { flex: none; color: var(--lu-blue-dark); font-size: 12px; }
+  .lu-problem-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+  .lu-state {
+    display: inline-flex; align-items: center; gap: 5px; max-width: 100%; padding: 4px 8px;
+    border-radius: 999px; background: var(--lu-sky); color: #48657f; line-height: 1.25;
+  }
+  .lu-state svg { width: 12px; height: 12px; flex: none; }
+  .lu-state.ok { background: #e7f4ed; color: var(--lu-green); }
+  .lu-state.warn { background: #fff0ed; color: #a64e50; }
+  .lu-body-wrap {
+    flex: 1; min-height: 0; overflow-y: auto; padding: 18px 14px 16px; background: var(--lu-cloud);
+    scrollbar-width: thin; scrollbar-color: #b8ccde transparent;
+  }
+  .lu-body-wrap::-webkit-scrollbar { width: 7px; }
+  .lu-body-wrap::-webkit-scrollbar-thumb { background: #b8ccde; border-radius: 10px; }
+  .lu-empty { min-height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 24px 28px; }
+  .lu-empty-pet {
+    width: 64px; height: 64px; border-radius: 22px; display: grid; place-items: center;
+    background: var(--lu-sky); color: var(--lu-blue); margin-bottom: 16px; transform: rotate(-4deg);
+  }
+  .lu-empty-pet svg { width: 38px; height: 38px; }
+  .lu-empty h3 { margin: 0 0 8px; font-size: 16px; line-height: 1.4; color: var(--lu-ink); }
+  .lu-empty p { margin: 0; max-width: 270px; color: var(--lu-muted); font-size: 12.5px; line-height: 1.75; }
+  .lu-empty-note { margin-top: 14px; padding: 6px 10px; border-radius: 999px; background: #eaf3fb; color: #52708d; font-size: 10.5px; }
+  .lu-msg { margin-bottom: 15px; display: flex; align-items: flex-start; gap: 8px; }
   .lu-msg.user { justify-content: flex-end; }
-  .lu-bubble { border-radius: 12px; padding: 9px 12px; font-size: 12.5px; line-height: 1.65; max-width: 92%; word-break: break-word; }
-  .lu-msg.user .lu-bubble { background: #4f46e5; color: #fff; }
-  .lu-msg.ai .lu-bubble { background: #21212b; color: #e6e6f0; border: 1px solid #2c2c3a; }
-  .lu-bubble p { margin: 0 0 6px; }
+  .lu-mini-pet {
+    flex: 0 0 26px; width: 26px; height: 26px; margin-top: 3px; border-radius: 9px;
+    display: grid; place-items: center; background: #dfeefa; color: var(--lu-blue);
+  }
+  .lu-mini-pet svg { width: 16px; height: 16px; }
+  .lu-bubble {
+    border-radius: 16px; padding: 11px 13px; font-size: 13px; line-height: 1.75;
+    max-width: 91%; word-break: break-word; overflow-wrap: anywhere;
+  }
+  .lu-msg.ai .lu-bubble { background: var(--lu-paper); color: var(--lu-ink); border: 1px solid #dee9f2; border-top-left-radius: 6px; }
+  .lu-msg.user .lu-bubble { background: var(--lu-blue); color: #fff; border-bottom-right-radius: 6px; }
+  .lu-bubble p { margin: 0 0 8px; }
   .lu-bubble p:last-child { margin-bottom: 0; }
-  .lu-bubble h4 { margin: 8px 0 4px; font-size: 12.5px; color: #c9b6ff; }
-  .lu-bubble pre { background: #0e0e14; border: 1px solid #2c2c3a; border-radius: 8px; padding: 8px 10px; overflow-x: auto; margin: 6px 0; }
-  .lu-bubble code { font-family: "JetBrains Mono", Consolas, monospace; font-size: 11.5px; }
-  .lu-bubble p code, .lu-bubble .lu-li code { background: #2a2a38; padding: 1px 4px; border-radius: 4px; }
-  .lu-li { margin: 2px 0 2px 2px; }
-  .lu-err { color: #ff8a8a; }
-  .lu-quick { display: flex; gap: 6px; flex-wrap: wrap; padding: 8px 14px 0; }
-  .lu-chip { font-size: 11px; color: #c9c9dc; background: #21212b; border: 1px solid #2f2f3d; border-radius: 999px; padding: 4px 10px; cursor: pointer; }
-  .lu-chip:hover { border-color: #6d5bd0; color: #fff; }
-  .lu-input-wrap { padding: 10px 14px 12px; border-top: 1px solid #262632; }
-  .lu-input { width: 100%; height: 60px; resize: none; background: #101017; color: #e9e9f2; border: 1px solid #2f2f3d; border-radius: 10px; padding: 8px 10px; font-size: 12.5px; outline: none; }
-  .lu-input:focus { border-color: #6d5bd0; }
-  .lu-foot { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
-  .lu-hint { font-size: 10.5px; color: #6f6f88; flex: 1; }
-  .lu-send { background: linear-gradient(145deg, #7c5cff, #4f46e5); color: #fff; border: none; border-radius: 8px; padding: 6px 16px; font-size: 12px; cursor: pointer; }
-  .lu-send[disabled] { opacity: .5; cursor: default; }
-  .lu-mask { position: fixed; inset: 0; background: rgba(0,0,0,.55); display: flex; align-items: center; justify-content: center; z-index: 2147483001; }
-  .lu-modal { width: 520px; max-width: calc(100vw - 40px); background: #17171d; border: 1px solid #2f2f3d; border-radius: 14px; padding: 16px; }
-  .lu-modal h3 { margin: 0 0 6px; font-size: 13px; color: #e9e9f2; }
-  .lu-modal p { margin: 0 0 10px; font-size: 11.5px; color: #8b8ba3; }
-  .lu-modal textarea { width: 100%; height: 300px; background: #0e0e14; color: #dfe6ff; border: 1px solid #2f2f3d; border-radius: 10px; padding: 10px; font-family: Consolas, monospace; font-size: 12px; outline: none; resize: vertical; }
-  .lu-modal .lu-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 10px; }
-  .lu-btn-ghost { background: #21212b; color: #c9c9dc; border: 1px solid #2f2f3d; border-radius: 8px; padding: 6px 14px; font-size: 12px; cursor: pointer; }
+  .lu-bubble h4 { margin: 15px 0 6px; font-size: 13px; color: var(--lu-blue-dark); font-weight: 700; }
+  .lu-bubble h4:first-child { margin-top: 0; }
+  .lu-bubble pre {
+    background: #203752; color: #eef6ff; border: 0; border-radius: 10px;
+    padding: 10px 12px; overflow-x: auto; margin: 9px 0; line-height: 1.6;
+  }
+  .lu-bubble code { font-family: "Cascadia Code", "JetBrains Mono", Consolas, monospace; font-size: 11.5px; }
+  .lu-bubble p code, .lu-bubble .lu-li code { background: #e5eff8; color: #285c91; padding: 1px 5px; border-radius: 5px; }
+  .lu-msg.user .lu-bubble code { background: rgba(255,255,255,.16); color: #fff; }
+  .lu-li { margin: 4px 0; padding-left: 2px; }
+  .lu-err { display: block; color: var(--lu-coral); background: #fff1ef; border: 1px solid #f0d2cf; border-radius: 10px; padding: 9px 10px; }
+  .lu-thinking { display: inline-flex; align-items: center; gap: 8px; color: var(--lu-muted); }
+  .lu-dots { display: inline-flex; gap: 3px; }
+  .lu-dots i { width: 4px; height: 4px; border-radius: 50%; background: var(--lu-blue); animation: lu-dot 1s ease-in-out infinite; }
+  .lu-dots i:nth-child(2) { animation-delay: .14s; }
+  .lu-dots i:nth-child(3) { animation-delay: .28s; }
+  @keyframes lu-dot { 0%,100% { transform: translateY(1px); opacity: .45; } 50% { transform: translateY(-3px); opacity: 1; } }
+  .lu-quick { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 6px; padding: 10px 14px 0; background: var(--lu-paper); }
+  .lu-chip {
+    min-width: 0; padding: 7px 4px; font-size: 11px; line-height: 1.25; color: #41617f;
+    background: var(--lu-cloud); border: 1px solid var(--lu-line); border-radius: 999px; cursor: pointer;
+    transition: background .15s ease, color .15s ease, border-color .15s ease;
+  }
+  .lu-chip:hover { background: var(--lu-sky); border-color: #a9c9e5; color: var(--lu-blue-dark); }
+  .lu-input-wrap { padding: 10px 14px 13px; background: var(--lu-paper); }
+  .lu-input {
+    display: block; width: 100%; height: 66px; resize: none; background: #f8fbfe; color: var(--lu-ink);
+    caret-color: var(--lu-blue); border: 1px solid #cbdce9; border-radius: 13px;
+    padding: 10px 11px; font-size: 13px; line-height: 1.55; outline: none;
+  }
+  .lu-input::placeholder { color: #5f7489; }
+  .lu-input:focus { border-color: #7ca9d3; box-shadow: 0 0 0 3px rgba(90,145,198,.12); background: #fff; }
+  .lu-foot { display: flex; align-items: center; gap: 10px; margin-top: 9px; }
+  .lu-hint { font-size: 10px; color: #5f7489; flex: 1; white-space: nowrap; }
+  .lu-hint kbd { font: inherit; color: #4b6985; background: #edf4fa; border-radius: 4px; padding: 1px 4px; }
+  .lu-send {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 82px;
+    background: var(--lu-blue); color: #fff; border: 0; border-radius: 11px;
+    padding: 8px 13px; font-size: 12px; font-weight: 600; cursor: pointer;
+    transition: background .15s ease, transform .15s ease;
+  }
+  .lu-send svg { width: 15px; height: 15px; }
+  .lu-send:hover:not([disabled]) { background: var(--lu-blue-dark); transform: translateY(-1px); }
+  .lu-send[disabled] { opacity: .56; cursor: wait; transform: none; }
+  .lu-mask {
+    position: fixed; inset: 0; background: rgba(28,48,70,.42); display: flex; align-items: center;
+    justify-content: center; z-index: 2147483001; padding: 20px;
+  }
+  .lu-modal {
+    width: 540px; max-width: calc(100vw - 40px); background: var(--lu-paper); border: 0;
+    border-radius: 20px; padding: 20px; color: var(--lu-ink);
+    box-shadow: 0 24px 64px rgba(32,55,82,.28); animation: lu-modal-in .22s cubic-bezier(.16,1,.3,1);
+  }
+  @keyframes lu-modal-in { from { opacity: .4; transform: translateY(10px) scale(.98); } to { opacity: 1; transform: none; } }
+  .lu-modal-head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .lu-modal-head .lu-empty-pet { width: 36px; height: 36px; border-radius: 12px; margin: 0; transform: none; }
+  .lu-modal-head .lu-empty-pet svg { width: 22px; height: 22px; }
+  .lu-modal h3 { margin: 0; font-size: 15px; color: var(--lu-ink); }
+  .lu-modal p { margin: 0 0 13px; font-size: 12px; color: var(--lu-muted); line-height: 1.7; }
+  .lu-modal textarea {
+    width: 100%; height: 300px; background: #f7fafc; color: #233c57; caret-color: var(--lu-blue);
+    border: 1px solid #cbdce9; border-radius: 12px; padding: 12px; outline: none; resize: vertical;
+    font-family: "Cascadia Code", Consolas, monospace; font-size: 12px; line-height: 1.65;
+  }
+  .lu-modal textarea:focus { border-color: #7ca9d3; box-shadow: 0 0 0 3px rgba(90,145,198,.12); background: #fff; }
+  .lu-modal .lu-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 13px; }
+  .lu-btn-ghost {
+    background: #fff; color: #4c6883; border: 1px solid #cbdce9; border-radius: 11px;
+    padding: 8px 15px; font-size: 12px; cursor: pointer;
+  }
+  .lu-btn-ghost:hover { background: var(--lu-cloud); color: var(--lu-blue-dark); }
+  @media (max-width: 520px) {
+    .lu-fab { right: 14px; bottom: 76px; width: 54px; height: 54px; border-radius: 18px; }
+    .lu-panel { left: 12px; right: 12px; bottom: 140px; width: auto; max-width: none; height: 590px; max-height: calc(100dvh - 156px); }
+    .lu-head { padding: 12px 11px; gap: 7px; }
+    .lu-avatar { flex-basis: 36px; width: 36px; height: 36px; }
+    .lu-tools { gap: 1px; }
+    .lu-icon { width: 28px; height: 28px; }
+    .lu-sub { display: none; }
+    .lu-meta, .lu-body-wrap, .lu-input-wrap { padding-left: 12px; padding-right: 12px; }
+    .lu-quick { padding-left: 12px; padding-right: 12px; gap: 5px; }
+    .lu-chip { font-size: 10.5px; }
+    .lu-hint { font-size: 9px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .lu-panel, .lu-modal, .lu-panel.is-busy .lu-avatar svg, .lu-dots i { animation: none; }
+    .lu-fab, .lu-send { transition: none; }
+  }
   `;
 
   let root, panel, fab, metaEl, listEl, inputEl, sendEl;
@@ -347,33 +510,47 @@
 
     fab = document.createElement('button');
     fab.className = 'lu-fab';
+    fab.type = 'button';
     fab.title = '洛谷 AI 陪练（Alt+A）';
-    fab.textContent = '🐾';
+    fab.setAttribute('aria-label', '打开洛谷 AI 陪练');
+    fab.innerHTML = PET_SVG;
     root.appendChild(fab);
 
     panel = document.createElement('div');
     panel.className = 'lu-panel';
     panel.style.display = 'none';
+    panel.setAttribute('role', 'dialog');
+    panel.setAttribute('aria-label', '洛谷 AI 陪练');
     panel.innerHTML = `
       <div class="lu-head">
-        <div>
+        <div class="lu-avatar" aria-hidden="true">${PET_SVG}</div>
+        <div class="lu-heading">
           <div class="lu-title">洛谷 AI 陪练</div>
           <div class="lu-sub">只给思路，不喂答案</div>
         </div>
         <div class="lu-spacer"></div>
-        <button class="lu-icon" id="lu-refresh" title="重新抓取题目和代码">⟳</button>
-        <button class="lu-icon" id="lu-paste" title="手动粘贴代码">📋</button>
-        <button class="lu-icon" id="lu-settings" title="设置 API">⚙</button>
-        <button class="lu-icon" id="lu-close" title="收起">✕</button>
+        <div class="lu-tools">
+          <button type="button" class="lu-icon" id="lu-refresh" title="重新抓取题目和代码" aria-label="重新抓取题目和代码">${ICONS.refresh}</button>
+          <button type="button" class="lu-icon" id="lu-paste" title="手动粘贴代码" aria-label="手动粘贴代码">${ICONS.paste}</button>
+          <button type="button" class="lu-icon" id="lu-settings" title="设置 API" aria-label="设置 API">${ICONS.settings}</button>
+          <button type="button" class="lu-icon" id="lu-close" title="收起" aria-label="收起陪练面板">${ICONS.close}</button>
+        </div>
       </div>
       <div class="lu-meta" id="lu-meta">正在抓取…</div>
-      <div class="lu-body-wrap" id="lu-list"></div>
-      <div class="lu-quick" id="lu-quick"></div>
+      <div class="lu-body-wrap" id="lu-list" role="log" aria-live="polite" aria-label="陪练对话">
+        <div class="lu-empty" id="lu-empty">
+          <div class="lu-empty-pet" aria-hidden="true">${PET_SVG}</div>
+          <h3>想先从哪儿开始？</h3>
+          <p>可以让我找错、讲思路，或检查这段代码的边界。别急着看答案，我们一起想。</p>
+          <div class="lu-empty-note">题面和代码会随你的问题一起发送</div>
+        </div>
+      </div>
+      <div class="lu-quick" id="lu-quick" aria-label="快捷提问"></div>
       <div class="lu-input-wrap">
-        <textarea class="lu-input" id="lu-input" placeholder="想问什么？例如：这段代码为什么只得 20 分？"></textarea>
+        <textarea class="lu-input" id="lu-input" aria-label="向陪练提问" placeholder="想问什么？例如：这段代码为什么只得 20 分？"></textarea>
         <div class="lu-foot">
-          <div class="lu-hint">Ctrl+Enter 发送 · Alt+A 开合</div>
-          <button class="lu-send" id="lu-send">发送</button>
+          <div class="lu-hint"><kbd>Ctrl</kbd>+<kbd>Enter</kbd> 发送 · <kbd>Alt</kbd>+<kbd>A</kbd> 开合</div>
+          <button type="button" class="lu-send" id="lu-send"><span id="lu-send-label">发送</span>${ICONS.send}</button>
         </div>
       </div>`;
     root.appendChild(panel);
@@ -431,13 +608,16 @@
     const mask = document.createElement('div');
     mask.className = 'lu-mask';
     mask.innerHTML = `
-      <div class="lu-modal">
-        <h3>粘贴你的代码</h3>
-        <p>如果上面显示「代码 0 字」，说明编辑器读不到，就把代码粘到这里。粘一次会一直用，直到你重新抓取。</p>
-        <textarea id="lu-paste-area" placeholder="// 把 C++ 代码粘进来"></textarea>
+      <div class="lu-modal" role="dialog" aria-modal="true" aria-labelledby="lu-paste-title">
+        <div class="lu-modal-head">
+          <div class="lu-empty-pet" aria-hidden="true">${PET_SVG}</div>
+          <h3 id="lu-paste-title">把代码交给陪练</h3>
+        </div>
+        <p>如果状态里显示「代码未读到」，就把代码粘到这里。粘一次会一直用，直到你重新抓取。</p>
+        <textarea id="lu-paste-area" aria-label="粘贴 C++ 代码" placeholder="// 把 C++ 代码粘进来"></textarea>
         <div class="lu-actions">
-          <button class="lu-btn-ghost" id="lu-paste-cancel">取消</button>
-          <button class="lu-send" id="lu-paste-ok">用它</button>
+          <button type="button" class="lu-btn-ghost" id="lu-paste-cancel">取消</button>
+          <button type="button" class="lu-send" id="lu-paste-ok"><span>用它</span>${ICONS.send}</button>
         </div>
       </div>`;
     root.appendChild(mask);
@@ -462,7 +642,10 @@
   function setBusy(busy) {
     state.busy = busy;
     sendEl.disabled = busy;
-    sendEl.textContent = busy ? '生成中…' : '发送';
+    panel.classList.toggle('is-busy', busy);
+    listEl.setAttribute('aria-busy', String(busy));
+    const label = panel.querySelector('#lu-send-label');
+    if (label) label.textContent = busy ? '思考中' : '发送';
   }
 
   function renderMeta() {
@@ -470,21 +653,39 @@
     const p = state.problem || {};
     const codeLen = (state.code || '').length;
     const from = state.codeFrom === 'none' ? '没抓到' : state.codeFrom;
+    const title = (p.title || '洛谷题目').replace(/^[A-Za-z0-9_]+\s*/, '');
     metaEl.innerHTML =
-      '<span>题目 <b>' + escapeHtml(p.id || '?') + '</b> ' + escapeHtml((p.title || '').slice(0, 24)) + '</span>' +
-      '<span>代码 <b>' + codeLen + '</b> 字（' + escapeHtml(from) + '）</span>' +
-      '<span>题面 <b>' + (p.sections ? '分节' : '全文') + '</b></span>';
+      '<div class="lu-problem" title="' + escapeHtml(p.title || '洛谷题目') + '">' + ICONS.doc +
+        '<b>' + escapeHtml(p.id || '题目') + '</b>' +
+        '<span class="lu-problem-title">' + escapeHtml(title) + '</span>' +
+      '</div>' +
+      '<span class="lu-state ' + (codeLen ? 'ok' : 'warn') + '" title="代码来源：' + escapeHtml(from) + '">' + ICONS.code +
+        (codeLen ? '代码 ' + codeLen + ' 字 · ' + escapeHtml(from) : '代码未读到') +
+      '</span>' +
+      '<span class="lu-state">' + ICONS.doc + '题面' + (p.sections ? '已分节' : '已读取') + '</span>';
   }
 
   function pushBubble(role, text) {
+    const empty = listEl.querySelector('.lu-empty');
+    if (empty) empty.remove();
     const row = document.createElement('div');
     row.className = 'lu-msg ' + role;
+    if (role === 'ai') {
+      const avatar = document.createElement('div');
+      avatar.className = 'lu-mini-pet';
+      avatar.setAttribute('aria-hidden', 'true');
+      avatar.innerHTML = PET_SVG;
+      row.appendChild(avatar);
+    }
     const bubble = document.createElement('div');
     bubble.className = 'lu-bubble';
     const body = document.createElement('div');
     body.className = 'lu-body';
-    body.innerHTML =
-      role === 'user' ? '<p>' + escapeHtml(String(text).slice(0, 300)) + '</p>' : escapeHtml(text);
+    body.innerHTML = role === 'user'
+      ? '<p>' + escapeHtml(String(text).slice(0, 300)) + '</p>'
+      : text === '思考中…'
+        ? '<span class="lu-thinking">正在整理思路<span class="lu-dots" aria-hidden="true"><i></i><i></i><i></i></span></span>'
+        : escapeHtml(text);
     bubble.appendChild(body);
     row.appendChild(bubble);
     listEl.appendChild(row);

@@ -1,0 +1,141 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-16T22:24:32+08:00",
+  "title": "Design System: 洛谷 AI 陪练",
+  "extensions": {
+    "colorMeta": {
+      "primary": {
+        "role": "primary",
+        "displayName": "陪伴蓝",
+        "canonical": "#3977bd",
+        "tonalRamp": ["#162f49", "#21466a", "#285b8c", "#306ca7", "#3977bd", "#6596cc", "#a5c2e2", "#e8f2fc"]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "深海蓝",
+        "canonical": "#203752",
+        "tonalRamp": ["#101c2b", "#16283c", "#203752", "#36516d", "#5c7188", "#93a4b6", "#cbd6e1", "#f6faff"]
+      },
+      "sky": {
+        "role": "primary",
+        "displayName": "雾蓝",
+        "canonical": "#e8f2fc",
+        "tonalRamp": ["#203752", "#2c5278", "#3977bd", "#6f9dcb", "#a6c4e2", "#cfe1f2", "#e8f2fc", "#f6faff"]
+      },
+      "cloud": {
+        "role": "neutral",
+        "displayName": "云层",
+        "canonical": "#f6faff",
+        "tonalRamp": ["#203752", "#3c5875", "#6c849b", "#9fb2c4", "#ccd9e5", "#e5edf5", "#f6faff", "#ffffff"]
+      },
+      "success": {
+        "role": "success",
+        "displayName": "读取成功绿",
+        "canonical": "#28785b",
+        "tonalRamp": ["#143c2e", "#1b5540", "#28785b", "#3f9372", "#70b195", "#abd4c1", "#dcf0e6", "#f2faf6"]
+      },
+      "danger": {
+        "role": "danger",
+        "displayName": "提醒珊瑚",
+        "canonical": "#a94750",
+        "tonalRamp": ["#4d2328", "#76353b", "#a94750", "#bd6569", "#d18f91", "#e4babb", "#f3dedd", "#fff1ef"]
+      }
+    },
+    "typographyMeta": {
+      "headline": { "displayName": "Headline", "purpose": "设置页产品标题。" },
+      "title": { "displayName": "Title", "purpose": "浮窗标题与分组标题。" },
+      "body": { "displayName": "Body", "purpose": "AI 回复和主要对话内容。" },
+      "label": { "displayName": "Label", "purpose": "字段标签与紧凑控件。" }
+    },
+    "shadows": [
+      { "name": "panel-ambient", "value": "0 24px 64px rgba(32,55,82,.26)", "purpose": "聊天浮窗与粘贴弹窗。" },
+      { "name": "fab-ambient", "value": "0 12px 30px rgba(39,76,116,.28)", "purpose": "右下角猫爪浮球。" },
+      { "name": "pet-ambient", "value": "0 10px 24px rgba(39,76,116,.18)", "purpose": "设置页伙伴徽章。" }
+    ],
+    "motion": [
+      { "name": "arrive", "value": ".28s cubic-bezier(.16,1,.3,1)", "purpose": "浮窗从右下角以位移、缩放和裁切一次展开。" },
+      { "name": "thinking", "value": "1.15s ease-in-out infinite", "purpose": "生成时猫爪缓慢摆动。" },
+      { "name": "control-hover", "value": ".15s ease", "purpose": "按钮与输入的轻量状态切换。" }
+    ],
+    "breakpoints": [
+      { "name": "panel-narrow", "value": "520px" },
+      { "name": "settings-single-column", "value": "760px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "保存、发送等主要行动。",
+      "html": "<button class=\"ds-btn-primary\" type=\"button\">保存设置</button>",
+      "css": ".ds-btn-primary{display:inline-flex;align-items:center;justify-content:center;background:#3977bd;color:#fff;border:0;border-radius:11px;padding:10px 18px;font:600 12.5px/1.6 'PingFang SC','Microsoft YaHei',sans-serif;cursor:pointer;transition:background .15s ease,transform .15s ease}.ds-btn-primary:hover{background:#2c639f;transform:translateY(-1px)}.ds-btn-primary:focus-visible{outline:3px solid rgba(57,119,189,.22);outline-offset:2px}.ds-btn-primary:active{transform:translateY(0)}.ds-btn-primary:disabled{opacity:.58;cursor:wait;transform:none}"
+    },
+    {
+      "name": "Ghost Button",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "服务商预设与次要操作。",
+      "html": "<button class=\"ds-btn-ghost\" type=\"button\">测试连接</button>",
+      "css": ".ds-btn-ghost{display:inline-flex;align-items:center;justify-content:center;background:#f6faff;color:#41617f;border:1px solid #d4e2ef;border-radius:999px;padding:7px 10px;font:500 12px/1.6 'PingFang SC','Microsoft YaHei',sans-serif;cursor:pointer;transition:background .15s ease,border-color .15s ease}.ds-btn-ghost:hover{background:#e8f2fc;border-color:#a9c9e5;color:#2c639f}.ds-btn-ghost:focus-visible{outline:3px solid rgba(57,119,189,.22);outline-offset:2px}.ds-btn-ghost:active{background:#dcecf9}"
+    },
+    {
+      "name": "Input Field",
+      "kind": "input",
+      "refersTo": "input-field",
+      "description": "模型配置与提问输入。",
+      "html": "<input class=\"ds-input\" value=\"glm-4-flash\" aria-label=\"模型名\" />",
+      "css": ".ds-input{width:100%;background:#f8fbfe;color:#203752;caret-color:#3977bd;border:1px solid #cbdce9;border-radius:11px;padding:10px 12px;font:13px/1.6 'PingFang SC','Microsoft YaHei',sans-serif;outline:none;transition:border-color .15s ease,box-shadow .15s ease}.ds-input::placeholder{color:#5f7489}.ds-input:hover{border-color:#b4cadb}.ds-input:focus{border-color:#7ca9d3;box-shadow:0 0 0 3px rgba(90,145,198,.12);background:#fff}"
+    },
+    {
+      "name": "Quick Chip",
+      "kind": "chip",
+      "refersTo": "chip-quick",
+      "description": "四个等宽快捷提问。",
+      "html": "<button class=\"ds-chip\" type=\"button\">帮我找错</button>",
+      "css": ".ds-chip{min-width:0;background:#f6faff;color:#41617f;border:1px solid #d4e2ef;border-radius:999px;padding:7px 4px;font:11px/1.25 'PingFang SC','Microsoft YaHei',sans-serif;cursor:pointer;transition:background .15s ease,border-color .15s ease}.ds-chip:hover{background:#e8f2fc;border-color:#a9c9e5;color:#2c639f}.ds-chip:focus-visible{outline:3px solid rgba(57,119,189,.24);outline-offset:2px}.ds-chip:active{background:#dcecf9}"
+    },
+    {
+      "name": "Section Card",
+      "kind": "card",
+      "refersTo": "card-section",
+      "description": "设置页的模型连接与陪练方式分组。",
+      "html": "<section class=\"ds-card\"><h2>模型连接</h2><p>使用 OpenAI 兼容接口。</p></section>",
+      "css": ".ds-card{background:#fff;color:#203752;border:1px solid #d4e2ef;border-radius:18px;padding:23px}.ds-card h2{margin:0 0 8px;font:700 15px/1.4 'PingFang SC','Microsoft YaHei',sans-serif}.ds-card p{margin:0;color:#5c7188;font:12.5px/1.6 'PingFang SC','Microsoft YaHei',sans-serif}"
+    },
+    {
+      "name": "Pet Badge",
+      "kind": "custom",
+      "refersTo": "pet-badge",
+      "description": "统一的猫爪伙伴与在线状态。",
+      "html": "<div class=\"ds-pet\" aria-hidden=\"true\"><svg viewBox=\"0 0 48 48\"><path fill=\"currentColor\" d=\"M24 23.5c-6.1 0-11.3 4.5-12.5 10.2-.8 3.7 1.7 6.1 5 5.2 3.1-.9 4.8-1.2 7.5-1.2s4.4.3 7.5 1.2c3.3.9 5.8-1.5 5-5.2C35.3 28 30.1 23.5 24 23.5Z\"/></svg></div>",
+      "css": ".ds-pet{position:relative;width:40px;height:40px;display:grid;place-items:center;background:#3977bd;color:#fff;border-radius:14px}.ds-pet:after{content:'';position:absolute;right:-2px;bottom:-2px;width:9px;height:9px;border-radius:50%;background:#55ad86;border:2px solid #e8f2fc}.ds-pet svg{width:25px;height:25px}.ds-pet:hover svg{transform:rotate(-7deg)}"
+    }
+  ],
+  "narrative": {
+    "northStar": "陪练小屋",
+    "overview": "界面是一只住在洛谷角落的小型陪练伙伴，而不是通用 AI 聊天模板。奶白与雾蓝承担主要区域，猫爪只在需要陪伴和反馈的时刻出现；题面、代码和回复始终是视觉主角。\n\n可爱通过柔和形状、亲近文案和一个思考动作表达，不依赖emoji、装饰插画或复杂材质。浮窗与设置页共享同一套颜色、控件和状态语言，在刷题时保持清楚、安静、可恢复。",
+    "keyCharacteristics": [
+      "猫爪伙伴承担状态反馈，不抢占正文。",
+      "奶白云层、雾蓝区域与深海蓝文字形成稳定识别。",
+      "圆润控件配合清晰边界，避免幼稚和过度柔软。",
+      "空、忙、错、成功都有明确下一步。"
+    ],
+    "rules": [
+      { "name": "The Companion Rule", "body": "主蓝用于可以行动或代表伙伴的元素，不大面积染满正文阅读区。", "section": "colors" },
+      { "name": "The Meaningful State Rule", "body": "绿色只表示已读取或成功，珊瑚色只表示需要注意或失败，不能替代正文说明。", "section": "colors" }
+    ],
+    "dos": [
+      "Do 让猫爪承担思考、成功和读取失败等状态反馈。",
+      "Do 使用奶白（#f6faff）与雾蓝（#e8f2fc）区分工作区和提示区。",
+      "Do 保持 AI 正文至少 13px、1.75 行高。",
+      "Do 为键盘焦点保留清晰焦点环，并尊重 reduced-motion。"
+    ],
+    "donts": [
+      "Don't 用emoji或 Unicode 符号代替工具图标。",
+      "Don't 使用紫色渐变、玻璃拟态或霓虹光效取代现有世界。",
+      "Don't 让伙伴装饰挤压对话、代码或输入区域。",
+      "Don't 只依赖颜色表达抓取失败、连接错误或保存成功。"
+    ]
+  }
+}
