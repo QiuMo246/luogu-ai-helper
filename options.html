@@ -105,6 +105,46 @@
   .provider-option input:focus-visible + .provider-card { outline: 3px solid rgba(57,119,189,.22); outline-offset: 2px; }
   input[readonly] { background: #eef5fb; color: #48657f; border-color: #d4e2ef; cursor: default; }
   input[readonly]:focus { border-color: #d4e2ef; box-shadow: none; background: #eef5fb; }
+  .label-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 16px 0 7px; }
+  .label-row label { margin: 0; }
+  button.text-btn {
+    background: transparent; color: var(--blue); padding: 4px 7px; border-radius: 8px;
+    font-size: 12px; font-weight: 600; gap: 5px;
+  }
+  button.text-btn:hover:not(:disabled) { background: var(--sky); color: var(--blue-dark); transform: none; }
+  button.text-btn .icon { width: 14px; height: 14px; }
+  button.text-btn.loading .icon { animation: spin .75s linear infinite; }
+  .combo { position: relative; }
+  .combo input { padding-right: 46px; }
+  button.combo-btn {
+    position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+    width: 32px; height: 32px; padding: 0; border-radius: 9px;
+    background: transparent; color: var(--muted);
+  }
+  button.combo-btn:hover:not(:disabled) { background: var(--sky); color: var(--blue-dark); transform: translateY(-50%); }
+  button.combo-btn .icon { width: 16px; height: 16px; transition: transform .15s ease; }
+  button.combo-btn[aria-expanded="true"] .icon { transform: rotate(180deg); }
+  .combo-menu {
+    position: absolute; z-index: 30; left: 0; right: 0; top: calc(100% + 6px);
+    max-height: 270px; overflow-y: auto; padding: 6px; background: var(--paper);
+    border: 1px solid #cbdce9; border-radius: 14px;
+    box-shadow: 0 14px 30px rgba(39,76,116,.14);
+  }
+  .combo-option {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 8px 10px; border-radius: 9px; font-size: 12.5px; color: var(--ink);
+    cursor: pointer; line-height: 1.5;
+  }
+  .combo-option:hover, .combo-option.active { background: var(--sky); color: var(--blue-dark); }
+  .combo-option[aria-selected="true"] { font-weight: 700; }
+  .combo-option .model-id { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .combo-option .model-badge {
+    flex: 0 0 auto; font-size: 10.5px; color: var(--green); background: #e7f4ee;
+    border-radius: 999px; padding: 1px 7px;
+  }
+  .combo-empty { padding: 10px 12px; font-size: 12px; color: var(--muted); line-height: 1.6; }
+  .tip.model-tip.bad { color: var(--coral); }
+  .tip.model-tip.ok { color: var(--green); }
   button {
     display: inline-flex; align-items: center; justify-content: center; gap: 7px;
     background: var(--blue); color: #fff; border: 0; border-radius: 11px;
@@ -184,6 +224,8 @@
   <symbol id="i-coach" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v12H9l-5 4V5Z"/><path d="M8 9h8M8 13h5"/></g></symbol>
   <symbol id="i-save" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h12l3 3v15H4V3h1Z"/><path d="M8 3v6h8V3M8 21v-7h8v7"/></g></symbol>
   <symbol id="i-test" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 12 18-9-7 18-3-7-8-2Z"/><path d="m11 14 4-4"/></g></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.6-4.2L4 8M4 4v4h4M4 13a8 8 0 0 0 14.6 4.2L20 16M20 20v-4h-4"/></g></symbol>
+  <symbol id="i-chevron" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6"/></symbol>
 </svg>
 <div class="wrap">
   <header class="brand">
@@ -233,8 +275,18 @@
           <p class="tip" id="baseTip"></p>
         </div>
 
-        <label for="model">模型名</label>
-        <input id="model" placeholder="deepseek-chat" spellcheck="false" />
+        <div class="label-row">
+          <label for="model">模型名</label>
+          <button type="button" class="text-btn" id="refreshModels" aria-label="刷新可用模型列表">
+            <svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg><span id="refreshModelsText">刷新可用模型</span>
+          </button>
+        </div>
+        <div class="combo" id="modelCombo">
+          <input id="model" placeholder="deepseek-chat" spellcheck="false" autocomplete="off" role="combobox" aria-autocomplete="list" aria-controls="modelMenu" aria-expanded="false" />
+          <button type="button" class="combo-btn" id="modelToggle" aria-label="展开可用模型列表" aria-expanded="false"><svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg></button>
+          <div class="combo-menu" id="modelMenu" role="listbox" hidden></div>
+        </div>
+        <p class="tip model-tip" id="modelTip">填好 Base URL 和 API Key 后会自动拉取可用模型。</p>
 
         <label for="apiKey">API Key</label>
         <input id="apiKey" type="password" placeholder="粘贴你的 key" autocomplete="off" spellcheck="false" />

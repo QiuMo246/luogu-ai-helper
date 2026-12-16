@@ -51,6 +51,18 @@ const providerRadios = () => document.querySelectorAll('input[name="provider"]')
 let activeProvider = DEFAULT_PROVIDER;
 let profiles = emptyProfiles();
 
+const MAX_MODEL_OPTIONS = 200;
+let modelCache = {};
+let modelRequestId = 0;
+let modelFetchTimer = null;
+let modelAbort = null;
+let modelLoading = false;
+let menuOpen = false;
+let filterModels = false;
+let activeOptionIndex = -1;
+let visibleModels = [];
+let visibleTotal = 0;
+
 function setStatus(text, cls) {
   const el = $('status');
   el.textContent = text;
@@ -110,6 +122,337 @@ function fillForm(id) {
   $('model').placeholder = meta.model || '模型名，例如 deepseek-chat 或 qwen3-coder';
   $('apiKey').value = profile.apiKey || '';
   $('apiKey').placeholder = meta.keyPlaceholder;
+  resetModelPickerForProvider();
+}
+
+/* ---------------- 可用模型拉取 ---------------- */
+
+function setModelTip(text, cls) {
+  const el = $('modelTip');
+  el.textContent = text;
+  el.className = 'tip model-tip' + (cls ? ' ' + cls : '');
+}
+
+function setRefreshLoading(loading) {
+  const btn = $('refreshModels');
+  btn.disabled = loading;
+  btn.classList.toggle('loading', loading);
+  $('refreshModelsText').textContent = loading ? '拉取中…' : '刷新可用模型';
+}
+
+function modelCredentials() {
+  return {
+    baseUrl: $('baseUrl').value.trim().replace(/\/+$/, ''),
+    apiKey: $('apiKey').value.trim()
+  };
+}
+
+function credKey(creds) {
+  return creds.baseUrl + '\n' + creds.apiKey;
+}
+
+function getCachedModels() {
+  const entry = modelCache[activeProvider];
+  if (!entry || entry.key !== credKey(modelCredentials())) return null;
+  return entry.models;
+}
+
+function extractModels(json, provider) {
+  const raw = Array.isArray(json) ? json : (json && (json.data || json.models || json.result)) || [];
+  const list = [];
+  const seen = Object.create(null);
+  (Array.isArray(raw) ? raw : []).forEach((item) => {
+    let id = '';
+    if (typeof item === 'string') id = item;
+    else if (item && typeof item === 'object') id = item.id || item.name || item.model || '';
+    id = String(id || '').trim();
+    if (id && !seen[id]) {
+      seen[id] = true;
+      list.push(id);
+    }
+  });
+  const preferFree = provider === 'openrouter';
+  list.sort((a, b) => {
+    if (preferFree) {
+      const af = /:free$/i.test(a) ? 0 : 1;
+      const bf = /:free$/i.test(b) ? 0 : 1;
+      if (af !== bf) return af - bf;
+    }
+    return a.localeCompare(b);
+  });
+  return list;
+}
+
+function pickDefaultModel(provider, models) {
+  const preferred = PROVIDERS[provider].model;
+  if (preferred && models.includes(preferred)) return preferred;
+  if (provider === 'openrouter') {
+    const coder = models.find((id) => /:free$/i.test(id) && /coder/i.test(id));
+    if (coder) return coder;
+    const free = models.find((id) => /:free$/i.test(id));
+    if (free) return free;
+  }
+  return models[0] || '';
+}
+
+function syncActiveOption() {
+  const rows = $('modelMenu').querySelectorAll('.combo-option');
+  rows.forEach((row, index) => {
+    const on = index === activeOptionIndex;
+    row.classList.toggle('active', on);
+    if (on && row.scrollIntoView) row.scrollIntoView({ block: 'nearest' });
+  });
+}
+
+function renderModelMenu() {
+  const menu = $('modelMenu');
+  menu.textContent = '';
+  const cached = getCachedModels();
+  const inputValue = ($('model').value || '').trim();
+  const query = filterModels ? inputValue.toLowerCase() : '';
+  let list = cached || [];
+  if (query) list = list.filter((id) => id.toLowerCase().includes(query));
+  visibleTotal = list.length;
+  visibleModels = list.slice(0, MAX_MODEL_OPTIONS);
+  if (activeOptionIndex >= visibleModels.length) activeOptionIndex = -1;
+
+  if (!cached) {
+    const empty = document.createElement('div');
+    empty.className = 'combo-empty';
+    empty.textContent = modelLoading
+      ? '正在拉取可用模型…'
+      : '还没有拉到模型列表，可以点上方「刷新可用模型」，或直接输入模型名。';
+    menu.appendChild(empty);
+    return;
+  }
+  if (!visibleModels.length) {
+    const empty = document.createElement('div');
+    empty.className = 'combo-empty';
+    empty.textContent = query
+      ? '没有匹配「' + inputValue + '」的模型，仍可直接使用这个名称。'
+      : '没有可用模型，仍可手动填写模型名。';
+    menu.appendChild(empty);
+    return;
+  }
+
+  visibleModels.forEach((id, index) => {
+    const row = document.createElement('div');
+    row.className = 'combo-option' + (index === activeOptionIndex ? ' active' : '');
+    row.setAttribute('role', 'option');
+    row.setAttribute('aria-selected', id === inputValue ? 'true' : 'false');
+
+    const label = document.createElement('span');
+    label.className = 'model-id';
+    label.textContent = id;
+    row.appendChild(label);
+
+    if (/:free$/i.test(id)) {
+      const badge = document.createElement('span');
+      badge.className = 'model-badge';
+      badge.textContent = '免费';
+      row.appendChild(badge);
+    }
+
+    row.addEventListener('mousedown', (e) => {
+      e.preventDefault();
+      chooseModel(id);
+    });
+    row.addEventListener('mouseenter', () => {
+      activeOptionIndex = index;
+      syncActiveOption();
+    });
+    menu.appendChild(row);
+  });
+
+  if (visibleTotal > visibleModels.length) {
+    const more = document.createElement('div');
+    more.className = 'combo-empty';
+    more.textContent = '还有 ' + (visibleTotal - visibleModels.length) + ' 个模型，输入关键词可以继续筛选。';
+    menu.appendChild(more);
+  }
+}
+
+function openModelMenu() {
+  renderModelMenu();
+  $('modelMenu').hidden = false;
+  menuOpen = true;
+  $('modelToggle').setAttribute('aria-expanded', 'true');
+  $('model').setAttribute('aria-expanded', 'true');
+}
+
+function closeModelMenu() {
+  $('modelMenu').hidden = true;
+  menuOpen = false;
+  activeOptionIndex = -1;
+  $('modelToggle').setAttribute('aria-expanded', 'false');
+  $('model').setAttribute('aria-expanded', 'false');
+}
+
+function chooseModel(id) {
+  $('model').value = id;
+  filterModels = false;
+  closeModelMenu();
+}
+
+function cancelModelWork() {
+  clearTimeout(modelFetchTimer);
+  modelFetchTimer = null;
+  if (modelAbort) {
+    try {
+      modelAbort.abort();
+    } catch (e) {}
+    modelAbort = null;
+  }
+  modelRequestId += 1;
+  modelLoading = false;
+  setRefreshLoading(false);
+}
+
+function scheduleModelFetch(delay) {
+  clearTimeout(modelFetchTimer);
+  modelFetchTimer = setTimeout(() => {
+    modelFetchTimer = null;
+    fetchModels(false, false);
+  }, delay);
+}
+
+function resetModelPickerForProvider() {
+  cancelModelWork();
+  filterModels = false;
+  activeOptionIndex = -1;
+  closeModelMenu();
+  const cached = getCachedModels();
+  if (cached) {
+    renderModelMenu();
+    setModelTip('已记住 ' + cached.length + ' 个可用模型，点右侧箭头选择，或直接输入筛选。', 'ok');
+    return;
+  }
+  renderModelMenu();
+  const creds = modelCredentials();
+  if (creds.baseUrl && creds.apiKey) {
+    setModelTip('正在准备拉取可用模型…', '');
+    scheduleModelFetch(250);
+  } else {
+    setModelTip('填好 Base URL 和 API Key 后会自动拉取可用模型。', '');
+  }
+}
+
+function onCredentialsChanged() {
+  cancelModelWork();
+  filterModels = false;
+  activeOptionIndex = -1;
+  const creds = modelCredentials();
+  if (!creds.baseUrl || !creds.apiKey) {
+    renderModelMenu();
+    setModelTip('填好 Base URL 和 API Key 后会自动拉取可用模型。', '');
+    return;
+  }
+  if (menuOpen) renderModelMenu();
+  setModelTip('正在准备拉取可用模型…', '');
+  scheduleModelFetch(650);
+}
+
+async function fetchModels(force, manual) {
+  const creds = modelCredentials();
+  if (!creds.baseUrl || !creds.apiKey) {
+    setModelTip(
+      manual ? '先填好 Base URL 和 API Key，再拉取模型列表。' : '填好 Base URL 和 API Key 后会自动拉取可用模型。',
+      manual ? 'bad' : ''
+    );
+    return;
+  }
+  if (!/^https?:\/\//i.test(creds.baseUrl)) {
+    setModelTip('Base URL 需要以 http:// 或 https:// 开头才能拉取模型。', manual ? 'bad' : '');
+    return;
+  }
+
+  const key = credKey(creds);
+  const cached = modelCache[activeProvider];
+  if (!force && cached && cached.key === key) {
+    renderModelMenu();
+    setModelTip('已拉取 ' + cached.models.length + ' 个可用模型，点右侧箭头选择，或直接输入筛选。', 'ok');
+    return;
+  }
+
+  clearTimeout(modelFetchTimer);
+  modelFetchTimer = null;
+  if (modelAbort) {
+    try {
+      modelAbort.abort();
+    } catch (e) {}
+  }
+  const controller = new AbortController();
+  modelAbort = controller;
+  const reqId = ++modelRequestId;
+  const provider = activeProvider;
+  modelLoading = true;
+  activeOptionIndex = -1;
+  setRefreshLoading(true);
+  setModelTip('正在从 ' + PROVIDERS[provider].label + ' 拉取可用模型…', '');
+  renderModelMenu();
+
+  let timedOut = false;
+  const timeoutId = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, 15000);
+
+  try {
+    const res = await fetch(creds.baseUrl + '/models', {
+      method: 'GET',
+      headers: { authorization: 'Bearer ' + creds.apiKey, accept: 'application/json' },
+      signal: controller.signal
+    });
+    const text = await res.text();
+    if (reqId !== modelRequestId) return;
+    if (!res.ok) {
+      let detail = '';
+      try {
+        const j = JSON.parse(text);
+        detail = j && j.error ? j.error.message || j.error : '';
+      } catch (e) {}
+      throw new Error('HTTP ' + res.status + (detail ? ' · ' + String(detail).slice(0, 80) : ''));
+    }
+    let json;
+    try {
+      json = JSON.parse(text);
+    } catch (e) {
+      throw new Error('返回的不是 JSON');
+    }
+    const models = extractModels(json, provider);
+    if (!models.length) throw new Error('接口没有返回任何模型');
+
+    modelCache[provider] = { key, models };
+    modelLoading = false;
+    setRefreshLoading(false);
+    if (!$('model').value.trim()) {
+      const picked = pickDefaultModel(provider, models);
+      if (picked) $('model').value = picked;
+    }
+    if (provider === activeProvider) {
+      setModelTip('已拉取 ' + models.length + ' 个可用模型，点右侧箭头选择，或直接输入筛选。', 'ok');
+      if (manual) {
+        filterModels = false;
+        openModelMenu();
+      } else {
+        renderModelMenu();
+      }
+    }
+  } catch (e) {
+    if (reqId !== modelRequestId) return;
+    modelLoading = false;
+    setRefreshLoading(false);
+    const message =
+      timedOut || (e && e.name === 'AbortError') ? '请求超时' : e && e.message ? e.message : String(e);
+    delete modelCache[provider];
+    if (provider === activeProvider) {
+      setModelTip((manual ? '拉取模型失败：' : '自动拉取模型失败：') + message.slice(0, 120) + '。仍可手动填写模型名。', manual ? 'bad' : '');
+      renderModelMenu();
+    }
+  } finally {
+    clearTimeout(timeoutId);
+    if (reqId === modelRequestId && modelAbort === controller) modelAbort = null;
+  }
 }
 
 function readForm() {
@@ -276,6 +619,72 @@ providerRadios().forEach((radio) => {
     fillForm(activeProvider);
     setStatus('已切到 ' + PROVIDERS[activeProvider].label + '，点「保存设置」后生效', '');
   });
+});
+
+$('baseUrl').addEventListener('input', onCredentialsChanged);
+$('apiKey').addEventListener('input', onCredentialsChanged);
+
+$('refreshModels').addEventListener('click', () => {
+  filterModels = false;
+  fetchModels(true, true);
+});
+
+$('modelToggle').addEventListener('click', () => {
+  if (menuOpen) {
+    closeModelMenu();
+    return;
+  }
+  filterModels = false;
+  activeOptionIndex = -1;
+  openModelMenu();
+  const creds = modelCredentials();
+  if (!getCachedModels() && creds.baseUrl && creds.apiKey && !modelLoading) fetchModels(false, false);
+});
+
+$('model').addEventListener('focus', () => {
+  const cached = getCachedModels();
+  if (cached && cached.length) {
+    filterModels = false;
+    openModelMenu();
+  }
+});
+
+$('model').addEventListener('input', () => {
+  filterModels = true;
+  activeOptionIndex = -1;
+  openModelMenu();
+});
+
+$('model').addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    if (!menuOpen) {
+      const cached = getCachedModels();
+      if (!cached || !cached.length) return;
+      filterModels = false;
+      openModelMenu();
+    }
+    if (!visibleModels.length) return;
+    e.preventDefault();
+    if (activeOptionIndex < 0) activeOptionIndex = e.key === 'ArrowDown' ? 0 : visibleModels.length - 1;
+    else activeOptionIndex = (activeOptionIndex + (e.key === 'ArrowDown' ? 1 : -1) + visibleModels.length) % visibleModels.length;
+    syncActiveOption();
+  } else if (e.key === 'Enter') {
+    if (menuOpen && activeOptionIndex >= 0 && visibleModels[activeOptionIndex]) {
+      e.preventDefault();
+      chooseModel(visibleModels[activeOptionIndex]);
+    }
+  } else if (e.key === 'Escape') {
+    if (menuOpen) {
+      e.preventDefault();
+      closeModelMenu();
+    }
+  } else if (e.key === 'Tab') {
+    closeModelMenu();
+  }
+});
+
+document.addEventListener('mousedown', (e) => {
+  if (menuOpen && !$('modelCombo').contains(e.target)) closeModelMenu();
 });
 
 $('resetPrompt').addEventListener('click', () => {

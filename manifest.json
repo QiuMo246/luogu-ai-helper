@@ -4,7 +4,7 @@
   "version": "1.0.0",
   "description": "把洛谷的题目和你写的代码一键发给 AI，只给思路、挑错和边界检查，不直接给 AC 代码。",
   "permissions": ["storage"],
-  "host_permissions": ["*://*.luogu.com.cn/*", "https://*/*"],
+  "host_permissions": ["*://*.luogu.com.cn/*", "https://*/*", "http://*/*"],
   "background": {
     "service_worker": "background.js"
   },
