@@ -580,9 +580,7 @@
     panel.querySelector('#lu-close').addEventListener('click', toggle);
     panel.querySelector('#lu-refresh').addEventListener('click', refresh);
     panel.querySelector('#lu-paste').addEventListener('click', openPaste);
-    panel.querySelector('#lu-settings').addEventListener('click', () => {
-      if (chrome.runtime.openOptionsPage) chrome.runtime.openOptionsPage();
-    });
+    panel.querySelector('#lu-settings').addEventListener('click', openSettings);
     sendEl.addEventListener('click', () => {
       const v = inputEl.value;
       inputEl.value = '';
@@ -602,6 +600,25 @@
         toggle();
       }
     });
+  }
+
+  function openSettings() {
+    let optionsUrl = '';
+    try {
+      optionsUrl = chrome.runtime.getURL('options.html');
+      chrome.runtime.sendMessage({ type: 'open-options' }, (res) => {
+        if (chrome.runtime.lastError || !res || !res.ok) fallbackOpenSettings(optionsUrl);
+      });
+    } catch (e) {
+      fallbackOpenSettings(optionsUrl);
+    }
+  }
+
+  function fallbackOpenSettings(url) {
+    if (!url) return;
+    try {
+      window.open(url, '_blank', 'noopener');
+    } catch (e) {}
   }
 
   function openPaste() {
