@@ -416,6 +416,12 @@
   .lu-msg.user .lu-bubble code { background: rgba(255,255,255,.16); color: #fff; }
   .lu-li { margin: 4px 0; padding-left: 2px; }
   .lu-err { display: block; color: var(--lu-coral); background: #fff1ef; border: 1px solid #f0d2cf; border-radius: 10px; padding: 9px 10px; }
+  .lu-toast {
+    position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%);
+    max-width: 320px; padding: 8px 13px; border-radius: 10px;
+    background: #203752; color: #fff; font-size: 12px; line-height: 1.5;
+    text-align: center; z-index: 2147483002; box-shadow: 0 10px 28px rgba(32,55,82,.24);
+  }
   .lu-thinking { display: inline-flex; align-items: center; gap: 8px; color: var(--lu-muted); }
   .lu-dots { display: inline-flex; gap: 3px; }
   .lu-dots i { width: 4px; height: 4px; border-radius: 50%; background: var(--lu-blue); animation: lu-dot 1s ease-in-out infinite; }
@@ -603,22 +609,25 @@
   }
 
   function openSettings() {
-    let optionsUrl = '';
     try {
-      optionsUrl = chrome.runtime.getURL('options.html');
       chrome.runtime.sendMessage({ type: 'open-options' }, (res) => {
-        if (chrome.runtime.lastError || !res || !res.ok) fallbackOpenSettings(optionsUrl);
+        if (chrome.runtime.lastError || !res || !res.ok) {
+          showToast('设置页没打开，请刷新洛谷页面后再试');
+        }
       });
     } catch (e) {
-      fallbackOpenSettings(optionsUrl);
+      showToast('扩展已更新，请刷新洛谷页面后再试');
     }
   }
 
-  function fallbackOpenSettings(url) {
-    if (!url) return;
-    try {
-      window.open(url, '_blank', 'noopener');
-    } catch (e) {}
+  function showToast(text) {
+    const old = root.querySelector('.lu-toast');
+    if (old) old.remove();
+    const toast = document.createElement('div');
+    toast.className = 'lu-toast';
+    toast.textContent = text;
+    root.appendChild(toast);
+    setTimeout(() => toast.remove(), 2600);
   }
 
   function openPaste() {
