@@ -12,30 +12,6 @@ const DEFAULTS = {
   systemPrompt: ''
 };
 
-chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
-  if (!msg || msg.type !== 'open-options') return false;
-  let responded = false;
-  const done = (ok) => {
-    if (responded) return;
-    responded = true;
-    sendResponse({ ok });
-  };
-  const openByTab = () => {
-    try {
-      chrome.tabs.create({ url: chrome.runtime.getURL('options.html'), active: true })
-        .then(() => done(true), () => done(false));
-    } catch (e) {
-      done(false);
-    }
-  };
-  try {
-    chrome.runtime.openOptionsPage().then(() => done(true), openByTab);
-  } catch (e) {
-    openByTab();
-  }
-  return true;
-});
-
 chrome.runtime.onConnect.addListener((port) => {
   if (port.name !== 'luogu-ai') return;
   let controller = null;

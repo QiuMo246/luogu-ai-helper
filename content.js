@@ -610,13 +610,9 @@
 
   function openSettings() {
     try {
-      chrome.runtime.sendMessage({ type: 'open-options' }, (res) => {
-        if (chrome.runtime.lastError || !res || !res.ok) {
-          showToast('设置页没打开，请刷新洛谷页面后再试');
-        }
-      });
+      window.open(chrome.runtime.getURL('options.html'), '_blank', 'noopener');
     } catch (e) {
-      showToast('扩展已更新，请刷新洛谷页面后再试');
+      showToast('设置页没打开，请检查是否拦截了新标签页');
     }
   }
 
