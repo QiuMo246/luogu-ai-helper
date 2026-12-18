@@ -11,7 +11,7 @@
 - 抓不到代码时可以手动粘贴一次，之后一直用
 - 页面右下角浮窗，流式输出，支持四个快捷提问：帮我找错 / 给我思路 / 检查边界 / 算复杂度
 - 快捷键 `Alt+A` 开合面板，`Ctrl+Enter` 发送
-- 设置页可切换 AI 提供商：内置 DeepSeek、OpenRouter，也可以填自定义的 OpenAI 兼容接口；每家提供商的 API Key 分开保存
+- 设置页可切换服务商：内置 DeepSeek、OpenRouter，也可以填自定义的 OpenAI 兼容接口；每家的 API Key 分开保存
 - 填好 Base URL 和 API Key 后自动请求 `/models` 拉取可用模型，支持下拉选择、输入关键词筛选和手动刷新，拉取失败也能手填模型名
 - 纯 OpenAI 兼容协议，换 baseUrl 和模型名就能接智谱 / 阿里百炼 / OpenRouter / DeepSeek 等
 
@@ -25,18 +25,18 @@
 
 ## 配置
 
-在设置页先选 AI 提供商，再确认模型名和 API Key，然后点「保存设置」或「测试连接」：
+在设置页先选服务商，再确认模型名和 API Key，然后点「保存设置」或「测试连接」：
 
-| 提供商 | Base URL | 默认模型 |
+| 服务商 | Base URL | 默认模型 |
 |---|---|---|
 | DeepSeek | `https://api.deepseek.com/v1` | `deepseek-chat` |
 | OpenRouter | `https://openrouter.ai/api/v1` | `qwen/qwen3-coder:free` |
 | 自定义 | 自己填到 `/v1` 或 `/v4` 这一层 | 自己填，例如 `glm-4-flash` |
 
-- 内置提供商的 Base URL 固定，模型名仍可修改（比如换成 OpenRouter 上其他的 `:free` 模型）。
-- 选择「自定义」时可以填任意 OpenAI 兼容接口；扩展会自己拼 `/chat/completions`，别把 `/responses` 之类的路径塞进 Base URL，否则会 404。
-- 填好 API Key（自定义提供商还需要填 Base URL）后，会自动 GET `<Base URL>/models` 拉取可用模型；点模型名右侧箭头可以选择，直接输入可以筛选，也可以点「刷新可用模型」重新拉取。拉取失败不影响手动填写模型名。
-- 每个提供商的模型名和 API Key 分开记住，切换提供商不会覆盖另一家的配置。旧版配置会自动放进「自定义」里保留。
+- 内置服务商的 Base URL 固定，模型名仍可修改（比如换成 OpenRouter 上其他的 `:free` 模型）。
+- 选择「自定义」时可以填任意 OpenAI 兼容接口；扩展会自己拼 `/chat/completions`，别把 `/responses` 之类的路径写进 Base URL，否则会 404。
+- 填好 API Key（自定义服务商还需要填 Base URL）后，会自动 GET `<Base URL>/models` 拉取可用模型；点模型名右侧箭头可以选择，直接输入可以筛选，也可以点「刷新可用模型」重新拉取。拉取失败不影响手动填写模型名。
+- 每个服务商的模型名和 API Key 分开记住，切换服务商不会覆盖另一家的配置。旧版配置会自动放进「自定义」里保留。
 
 **别用推理型模型**（`deepseek-r1`、`glm-4.5-flash`、`GLM-Z1` 这类）：正文会写进 `reasoning_content`，`content` 是空的，面板一片空白。
 
@@ -48,7 +48,7 @@
 
 ## 已知限制
 
-- 未登录洛谷时拿不到 IDE 里的代码（编辑器要靠登录态渲染），这时用「📋 手动粘贴代码」。
+- 未登录洛谷时拿不到 IDE 里的代码（编辑器要靠登录态渲染），这时用「手动粘贴代码」。
 - 代码是按编辑器 API 读的原文本，虚拟滚动的编辑器（只渲染可视行的）可能读不全，优先用洛谷自带 IDE。
 - 模型回复质量取决于你选的模型，小模型偶尔会误解题意。
 

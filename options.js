@@ -1,13 +1,28 @@
 const DEFAULT_PROMPT = [
-  '你是洛谷陪练，用户是一名准备 CSP-J/S 的初中生，正在用 C++ 刷题。',
-  '回答必须遵守：',
-  '1. 先用一两句话复述你理解的题意和用户的思路；',
-  '2. 指出代码里的具体错误：引用出错的那几行，说明为什么错（语法、越界、溢出、初始化、多组数据没清空等）；',
-  '3. 只给方向：算法关键词、步骤、伪代码、关键公式、复杂度、容易错的边界数据；',
-  '4. 绝对不要输出可以直接提交 AC 的完整代码，最多给 3 行以内的关键片段；',
-  '5. 全中文，用初中生能听懂的话；术语第一次出现时用括号解释；',
-  '6. 如果代码看起来是对的，就检查边界：n=1、极大值、int 溢出、数组大小、多组测试。'
+  '你在帮一名准备 CSP-J/S 的初中生看洛谷的 C++ 代码。',
+  '回答要求：',
+  '1. 先用一两句话说清你理解的题意和用户的思路。',
+  '2. 有错就指出具体是哪几行、为什么错（语法、越界、溢出、没初始化、多组数据没清空等）。',
+  '3. 只给方向：算法关键词、步骤、伪代码、关键公式、复杂度、容易漏的边界。',
+  '4. 不要输出能直接提交的完整代码，关键片段最多 3 行。',
+  '5. 用中文，说人话，术语第一次出现时用括号解释一句。',
+  '6. 代码看起来没问题时，检查 n=1、极大值、int 溢出、数组大小、多组测试。',
+  '7. 不要用 emoji，不要写「我们一起」「别急」这类客套话，开头结尾也不要加鼓励语，直接说内容。'
 ].join('\n');
+
+// 旧版默认提示词：如果用户没改过，就自动换成新的
+const LEGACY_PROMPTS = [
+  [
+    '你是洛谷陪练，用户是一名准备 CSP-J/S 的初中生，正在用 C++ 刷题。',
+    '回答必须遵守：',
+    '1. 先用一两句话复述你理解的题意和用户的思路；',
+    '2. 指出代码里的具体错误：引用出错的那几行，说明为什么错（语法、越界、溢出、初始化、多组数据没清空等）；',
+    '3. 只给方向：算法关键词、步骤、伪代码、关键公式、复杂度、容易错的边界数据；',
+    '4. 绝对不要输出可以直接提交 AC 的完整代码，最多给 3 行以内的关键片段；',
+    '5. 全中文，用初中生能听懂的话；术语第一次出现时用括号解释；',
+    '6. 如果代码看起来是对的，就检查边界：n=1、极大值、int 溢出、数组大小、多组测试。'
+  ].join('\n')
+];
 
 const PROVIDERS = {
   deepseek: {
@@ -15,21 +30,21 @@ const PROVIDERS = {
     baseUrl: 'https://api.deepseek.com/v1',
     model: 'deepseek-chat',
     keyPlaceholder: '粘贴 DeepSeek 的 API Key',
-    tip: 'DeepSeek 的地址已固定，扩展会自己接上 /chat/completions。'
+    tip: 'DeepSeek 的地址不用改，扩展会自己补上 /chat/completions。'
   },
   openrouter: {
     label: 'OpenRouter',
     baseUrl: 'https://openrouter.ai/api/v1',
     model: 'qwen/qwen3-coder:free',
     keyPlaceholder: '粘贴 OpenRouter 的 API Key',
-    tip: 'OpenRouter 的地址已固定；免费模型名通常以 :free 结尾，额度有限。'
+    tip: 'OpenRouter 的地址不用改；免费模型名通常以 :free 结尾，额度有限。'
   },
   custom: {
     label: '自定义',
     baseUrl: '',
     model: '',
     keyPlaceholder: '粘贴这家服务的 API Key',
-    tip: '填到 /v1 或 /v4 这一层，扩展会自己接上 /chat/completions，别把 /responses 塞进地址。'
+    tip: '填到 /v1 或 /v4 这一层，扩展会自己补上 /chat/completions，别把 /responses 写进去。'
   }
 };
 
@@ -554,7 +569,15 @@ async function load() {
   fillForm(activeProvider);
   $('temperature').value = raw.temperature !== undefined ? raw.temperature : DEFAULTS.temperature;
   $('maxTokens').value = raw.maxTokens !== undefined ? raw.maxTokens : DEFAULTS.maxTokens;
-  $('systemPrompt').value = raw.systemPrompt || DEFAULT_PROMPT;
+  const storedPrompt = typeof raw.systemPrompt === 'string' ? raw.systemPrompt : '';
+  const usesLegacy = LEGACY_PROMPTS.indexOf(storedPrompt.trim()) !== -1;
+  $('systemPrompt').value = !storedPrompt.trim() || usesLegacy ? DEFAULT_PROMPT : storedPrompt;
+  if (usesLegacy) {
+    // 用户没改过提示词：直接把存储里的旧默认换成新的，不用手动点保存
+    try {
+      await chrome.storage.local.set({ systemPrompt: DEFAULT_PROMPT });
+    } catch (e) {}
+  }
 }
 
 async function save() {
@@ -597,11 +620,11 @@ async function test() {
         (json.choices && json.choices[0] && json.choices[0].message && json.choices[0].message.content) || '';
     } catch (e) {}
     if (!content.trim()) {
-      setStatus('通了，但正文是空的 —— 这个模型是推理型，换一个吧', 'bad');
+      setStatus('连上了，但正文是空的：这个模型是推理型，换一个。', 'bad');
       return;
     }
     setStatus(
-      '✅ 通了（' + (Date.now() - started) + 'ms）· ' + PROVIDERS[cfg.provider].label + ' 回复：' + content.trim().slice(0, 60),
+      '连接成功（' + (Date.now() - started) + 'ms）· ' + PROVIDERS[cfg.provider].label + ' 回复：' + content.trim().slice(0, 60),
       'ok'
     );
   } catch (e) {
@@ -689,7 +712,7 @@ document.addEventListener('mousedown', (e) => {
 
 $('resetPrompt').addEventListener('click', () => {
   $('systemPrompt').value = DEFAULT_PROMPT;
-  setStatus('提示词已恢复默认，记得点保存', '');
+  setStatus('已恢复默认提示词，点保存后生效', '');
 });
 $('save').addEventListener('click', save);
 $('test').addEventListener('click', test);

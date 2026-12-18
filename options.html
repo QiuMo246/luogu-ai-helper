@@ -232,7 +232,7 @@
     <div class="pet" aria-hidden="true"><svg class="icon"><use href="#i-paw"/></svg></div>
     <div>
       <h1>洛谷 AI 陪练 · 设置</h1>
-      <p class="sub">选好模型，就把它留在洛谷里陪你一起想题。</p>
+      <p class="sub">填好接口和密钥，扩展就能在题目页里用。</p>
     </div>
   </header>
 
@@ -241,10 +241,10 @@
       <section class="section" aria-labelledby="api-title">
         <div class="section-head">
           <div class="section-icon" aria-hidden="true"><svg class="icon"><use href="#i-plug"/></svg></div>
-          <div><h2 id="api-title">模型连接</h2><p class="section-desc">先选 AI 提供商：DeepSeek、OpenRouter 开箱即用，也可以接自定义接口。</p></div>
+          <div><h2 id="api-title">模型连接</h2><p class="section-desc">选一家服务商，填上密钥。DeepSeek 和 OpenRouter 的地址已经填好，其他接口选「自定义」。</p></div>
         </div>
 
-        <label id="providerLabel">AI 提供商</label>
+        <label id="providerLabel">服务商</label>
         <div class="provider-grid" role="radiogroup" aria-labelledby="providerLabel">
           <label class="provider-option">
             <input type="radio" name="provider" value="deepseek" />
@@ -290,7 +290,7 @@
 
         <label for="apiKey">API Key</label>
         <input id="apiKey" type="password" placeholder="粘贴你的 key" autocomplete="off" spellcheck="false" />
-        <p class="tip">每家提供商的 Key 会分别记住，切换时不会互相覆盖。避开推理型模型（<code>deepseek-r1</code>、<code>glm-4.5-flash</code>、<code>GLM-Z1</code>），它们的正文可能为空。</p>
+        <p class="tip">每家服务商的 Key 分开记，切换时不会互相覆盖。避开推理型模型（<code>deepseek-r1</code>、<code>glm-4.5-flash</code>、<code>GLM-Z1</code>），它们的正文可能为空。</p>
 
         <div class="row" style="margin-top:2px">
           <div><label for="temperature">温度</label><input id="temperature" type="number" step="0.1" min="0" max="1.5" /></div>
@@ -301,12 +301,12 @@
       <section class="section" aria-labelledby="prompt-title">
         <div class="section-head">
           <div class="section-icon" aria-hidden="true"><svg class="icon"><use href="#i-coach"/></svg></div>
-          <div><h2 id="prompt-title">陪练方式</h2><p class="section-desc">系统提示词决定它怎么讲题，以及如何守住「不直接喂答案」。</p></div>
+          <div><h2 id="prompt-title">系统提示词</h2><p class="section-desc">这段话会随每次提问一起发给模型，决定它怎么回答。默认设定是不给完整代码。</p></div>
         </div>
-        <label for="systemPrompt">系统提示词</label>
+        <label for="systemPrompt">提示词内容</label>
         <textarea id="systemPrompt" spellcheck="false"></textarea>
         <div class="presets" style="display:flex;justify-content:flex-start">
-          <button type="button" class="ghost" id="resetPrompt">恢复默认教练设定</button>
+          <button type="button" class="ghost" id="resetPrompt">恢复默认提示词</button>
         </div>
       </section>
 
@@ -321,16 +321,16 @@
       <div class="note">
         <div class="note-head">
           <div class="note-pet" aria-hidden="true"><svg class="icon"><use href="#i-paw"/></svg></div>
-          <h2>连接前看一眼</h2>
+          <h2>填之前注意</h2>
         </div>
         <ul>
-          <li>先选 AI 提供商，再填模型名和 API Key。</li>
-          <li>自定义提供商需要自己填 Base URL，常用的是 DeepSeek 和 OpenRouter。</li>
-          <li>先保存，再用「你好」测试；失败信息会显示在下方。</li>
-          <li>题面与你的代码会发给你选择的模型服务商。</li>
+          <li>先选服务商，再填模型名和 API Key。</li>
+          <li>自定义要自己填 Base URL，填到 /v1 或 /v4 这一层。</li>
+          <li>先保存，再用「测试连接」试一次，结果显示在下方。</li>
+          <li>题面和你写的代码会发给你选的服务商。</li>
         </ul>
       </div>
-      <p class="privacy">配置只保存在这台浏览器的本地存储里。API Key 不会写进扩展源码，也不会进入 GitHub 仓库。</p>
+      <p class="privacy">配置只存在这台浏览器的本地存储里。API Key 不会写进扩展源码，也不会进 GitHub 仓库。</p>
     </aside>
   </div>
 </div>

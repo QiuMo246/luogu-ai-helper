@@ -8,14 +8,15 @@
   window.__luoguAiUiReady = true;
 
   const DEFAULT_SYSTEM_PROMPT = [
-    '你是洛谷陪练，用户是一名准备 CSP-J/S 的初中生，正在用 C++ 刷题。',
-    '回答必须遵守：',
-    '1. 先用一两句话复述你理解的题意和用户的思路；',
-    '2. 指出代码里的具体错误：引用出错的那几行，说明为什么错（语法、越界、溢出、初始化、多组数据没清空等）；',
-    '3. 只给方向：算法关键词、步骤、伪代码、关键公式、复杂度、容易错的边界数据；',
-    '4. 绝对不要输出可以直接提交 AC 的完整代码，最多给 3 行以内的关键片段；',
-    '5. 全中文，用初中生能听懂的话；术语第一次出现时用括号解释；',
-    '6. 如果代码看起来是对的，就检查边界：n=1、极大值、int 溢出、数组大小、多组测试。'
+    '你在帮一名准备 CSP-J/S 的初中生看洛谷的 C++ 代码。',
+    '回答要求：',
+    '1. 先用一两句话说清你理解的题意和用户的思路。',
+    '2. 有错就指出具体是哪几行、为什么错（语法、越界、溢出、没初始化、多组数据没清空等）。',
+    '3. 只给方向：算法关键词、步骤、伪代码、关键公式、复杂度、容易漏的边界。',
+    '4. 不要输出能直接提交的完整代码，关键片段最多 3 行。',
+    '5. 用中文，说人话，术语第一次出现时用括号解释一句。',
+    '6. 代码看起来没问题时，检查 n=1、极大值、int 溢出、数组大小、多组测试。',
+    '7. 不要用 emoji，不要写「我们一起」「别急」这类客套话，开头结尾也不要加鼓励语，直接说内容。'
   ].join('\n');
 
   const state = {
@@ -532,7 +533,7 @@
         <div class="lu-avatar" aria-hidden="true">${PET_SVG}</div>
         <div class="lu-heading">
           <div class="lu-title">洛谷 AI 陪练</div>
-          <div class="lu-sub">只给思路，不喂答案</div>
+          <div class="lu-sub">讲思路、找错，不给完整代码</div>
         </div>
         <div class="lu-spacer"></div>
         <div class="lu-tools">
@@ -546,14 +547,14 @@
       <div class="lu-body-wrap" id="lu-list" role="log" aria-live="polite" aria-label="陪练对话">
         <div class="lu-empty" id="lu-empty">
           <div class="lu-empty-pet" aria-hidden="true">${PET_SVG}</div>
-          <h3>想先从哪儿开始？</h3>
-          <p>可以让我找错、讲思路，或检查这段代码的边界。别急着看答案，我们一起想。</p>
-          <div class="lu-empty-note">题面和代码会随你的问题一起发送</div>
+          <h3>可以直接问了</h3>
+          <p>点下面的快捷提问，或者自己写一句。</p>
+          <div class="lu-empty-note">题面和你写的代码会随问题一起发送</div>
         </div>
       </div>
       <div class="lu-quick" id="lu-quick" aria-label="快捷提问"></div>
       <div class="lu-input-wrap">
-        <textarea class="lu-input" id="lu-input" aria-label="向陪练提问" placeholder="想问什么？例如：这段代码为什么只得 20 分？"></textarea>
+        <textarea class="lu-input" id="lu-input" aria-label="向陪练提问" placeholder="写下你的问题，例如：这段代码为什么只得 20 分？"></textarea>
         <div class="lu-foot">
           <div class="lu-hint"><kbd>Ctrl</kbd>+<kbd>Enter</kbd> 发送 · <kbd>Alt</kbd>+<kbd>A</kbd> 开合</div>
           <button type="button" class="lu-send" id="lu-send"><span id="lu-send-label">发送</span>${ICONS.send}</button>
@@ -633,9 +634,9 @@
       <div class="lu-modal" role="dialog" aria-modal="true" aria-labelledby="lu-paste-title">
         <div class="lu-modal-head">
           <div class="lu-empty-pet" aria-hidden="true">${PET_SVG}</div>
-          <h3 id="lu-paste-title">把代码交给陪练</h3>
+          <h3 id="lu-paste-title">粘贴代码</h3>
         </div>
-        <p>如果状态里显示「代码未读到」，就把代码粘到这里。粘一次会一直用，直到你重新抓取。</p>
+        <p>状态栏显示「代码未读到」时，把代码粘到这里。粘一次会一直用，直到你重新抓取。</p>
         <textarea id="lu-paste-area" aria-label="粘贴 C++ 代码" placeholder="// 把 C++ 代码粘进来"></textarea>
         <div class="lu-actions">
           <button type="button" class="lu-btn-ghost" id="lu-paste-cancel">取消</button>
@@ -706,7 +707,7 @@
     body.innerHTML = role === 'user'
       ? '<p>' + escapeHtml(String(text).slice(0, 300)) + '</p>'
       : text === '思考中…'
-        ? '<span class="lu-thinking">正在整理思路<span class="lu-dots" aria-hidden="true"><i></i><i></i><i></i></span></span>'
+        ? '<span class="lu-thinking">正在思考<span class="lu-dots" aria-hidden="true"><i></i><i></i><i></i></span></span>'
         : escapeHtml(text);
     bubble.appendChild(body);
     row.appendChild(bubble);
