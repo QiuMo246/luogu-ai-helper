@@ -193,13 +193,60 @@
       return;
     }
 
+    let thinkText = '';
+    let thinkEl = null;
+    let thinkSum = null;
+    let thinkBody = null;
+
+    // 推理型模型的思考过程单独放一块，默认折叠
+    const ensureThink = () => {
+      if (thinkEl) return;
+      thinkEl = document.createElement('details');
+      thinkEl.className = 'lu-think';
+      thinkSum = document.createElement('summary');
+      thinkBody = document.createElement('div');
+      thinkBody.className = 'lu-think-body';
+      thinkEl.appendChild(thinkSum);
+      thinkEl.appendChild(thinkBody);
+      const bubble = answerEl.querySelector('.lu-bubble');
+      bubble.insertBefore(thinkEl, answerEl.querySelector('.lu-body'));
+    };
+
     port.onMessage.addListener((msg) => {
-      if (msg.type === 'delta') {
+      if (msg.type === 'reasoning') {
+        thinkText += msg.text;
+        ensureThink();
+        thinkBody.textContent = thinkText;
+        thinkSum.textContent = '思考过程 · ' + thinkText.length + ' 字';
+        if (!state.text) {
+          answerEl.querySelector('.lu-body').innerHTML =
+            '<span class="lu-thinking">正在思考<span class="lu-dots" aria-hidden="true"><i></i><i></i><i></i></span></span>';
+        }
+        scrollBottom();
+      } else if (msg.type === 'delta') {
         state.text += msg.text;
         answerEl.querySelector('.lu-body').innerHTML = renderMarkdown(state.text);
         scrollBottom();
       } else if (msg.type === 'done') {
-        answerEl.querySelector('.lu-body').innerHTML = renderMarkdown(state.text || '（空回复）');
+        const body = answerEl.querySelector('.lu-body');
+        if (msg.noContent) {
+          body.innerHTML =
+            '<span class="lu-err">' +
+            escapeHtml(
+              thinkText
+                ? '这个模型只返回了思考过程，没有正文。把设置里的「最大回复 token」调大，或者换一个非推理模型。'
+                : '（空回复）'
+            ) +
+            '</span>';
+        } else {
+          body.innerHTML = renderMarkdown(state.text);
+          if (msg.truncated) {
+            const cut = document.createElement('div');
+            cut.className = 'lu-cut';
+            cut.textContent = '回复被「最大回复 token」截断了，可以去设置里调大。';
+            answerEl.querySelector('.lu-bubble').appendChild(cut);
+          }
+        }
         setBusy(false);
         state.busy = false;
         try { port.disconnect(); } catch (e) {}
@@ -424,6 +471,22 @@
     text-align: center; z-index: 2147483002; box-shadow: 0 10px 28px rgba(32,55,82,.24);
   }
   .lu-thinking { display: inline-flex; align-items: center; gap: 8px; color: var(--lu-muted); }
+  .lu-think {
+    margin: 0 0 9px; border: 1px solid #e2ebf3; border-radius: 10px;
+    background: #f5f9fd; color: var(--lu-muted); font-size: 11.5px; line-height: 1.7;
+  }
+  .lu-think > summary {
+    cursor: pointer; padding: 6px 10px; list-style: none; color: #52708d;
+    font-size: 11px; user-select: none;
+  }
+  .lu-think > summary::-webkit-details-marker { display: none; }
+  .lu-think > summary::before { content: "\u25B8 "; }
+  .lu-think[open] > summary::before { content: "\u25BE "; }
+  .lu-think-body {
+    padding: 0 10px 8px; white-space: pre-wrap; word-break: break-word;
+    max-height: 220px; overflow-y: auto;
+  }
+  .lu-cut { margin-top: 8px; font-size: 11px; color: #a64e50; }
   .lu-dots { display: inline-flex; gap: 3px; }
   .lu-dots i { width: 4px; height: 4px; border-radius: 50%; background: var(--lu-blue); animation: lu-dot 1s ease-in-out infinite; }
   .lu-dots i:nth-child(2) { animation-delay: .14s; }

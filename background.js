@@ -92,7 +92,20 @@ chrome.runtime.onConnect.addListener((port) => {
     const reader = res.body.getReader();
     const decoder = new TextDecoder('utf-8');
     let buffer = '';
-    let gotAny = false;
+    let gotContent = false;
+    let gotReasoning = false;
+    let truncated = false;
+
+    const finish = () => {
+      if (!gotContent && !gotReasoning) {
+        safePost(port, {
+          type: 'error',
+          message: '模型什么都没返回。换一个模型，或把设置里的「最大回复 token」调大再试。'
+        });
+        return;
+      }
+      safePost(port, { type: 'done', noContent: !gotContent, truncated });
+    };
 
     try {
       while (true) {
@@ -106,18 +119,28 @@ chrome.runtime.onConnect.addListener((port) => {
           if (!line || !line.startsWith('data:')) continue;
           const data = line.slice(5).trim();
           if (data === '[DONE]') {
-            safePost(port, { type: 'done' });
+            finish();
             return;
           }
           try {
             const json = JSON.parse(data);
             const choice = (json.choices && json.choices[0]) || {};
-            const delta = choice.delta || {};
-            const piece = delta.content || '';
+            const delta = choice.delta || choice.message || {};
+
+            // 推理型模型把思考过程放在单独的字段里，正文可能一直是空的
+            const think = pickReasoning(delta);
+            if (think) {
+              gotReasoning = true;
+              safePost(port, { type: 'reasoning', text: think });
+            }
+
+            const piece = typeof delta.content === 'string' ? delta.content : '';
             if (piece) {
-              gotAny = true;
+              gotContent = true;
               safePost(port, { type: 'delta', text: piece });
             }
+
+            if (choice.finish_reason === 'length') truncated = true;
           } catch (e) {
             /* 半截 JSON，忽略 */
           }
@@ -129,17 +152,35 @@ chrome.runtime.onConnect.addListener((port) => {
       return;
     }
 
-    if (!gotAny) {
-      safePost(port, {
-        type: 'error',
-        message:
-          '模型返回了空内容。多半是推理型模型把话写进了 reasoning_content，换成 deepseek-chat 或 qwen/qwen3-coder:free 这类非推理模型。'
-      });
-    } else {
-      safePost(port, { type: 'done' });
-    }
+    finish();
   });
 });
+
+/**
+ * 不同服务商的思考字段不一样：
+ * 智谱 / DeepSeek 用 reasoning_content，OpenRouter 用 reasoning 或 reasoning_details[]。
+ * 只取第一个有内容的来源，避免同一条思考被重复拼接。
+ */
+function pickReasoning(delta) {
+  if (!delta || typeof delta !== 'object') return '';
+  if (typeof delta.reasoning_content === 'string' && delta.reasoning_content) {
+    return delta.reasoning_content;
+  }
+  if (typeof delta.reasoning === 'string' && delta.reasoning) {
+    return delta.reasoning;
+  }
+  const details = delta.reasoning_details;
+  if (Array.isArray(details)) {
+    let out = '';
+    for (const item of details) {
+      if (!item || typeof item !== 'object') continue;
+      if (typeof item.text === 'string') out += item.text;
+      else if (typeof item.summary === 'string') out += item.summary;
+    }
+    return out;
+  }
+  return '';
+}
 
 function safePost(port, payload) {
   try {

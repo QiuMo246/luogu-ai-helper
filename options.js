@@ -604,7 +604,8 @@ async function test() {
         model: cfg.model,
         messages: [{ role: 'user', content: '只回两个字：在的' }],
         temperature: 0.2,
-        max_tokens: 64,
+        // 推理型模型会先花掉一大截额度思考，给少了正文必然是空的
+        max_tokens: 1024,
         stream: false
       })
     });
@@ -614,13 +615,23 @@ async function test() {
       return;
     }
     let content = '';
+    let reasoning = '';
     try {
       const json = JSON.parse(text);
-      content =
-        (json.choices && json.choices[0] && json.choices[0].message && json.choices[0].message.content) || '';
+      const message = (json.choices && json.choices[0] && json.choices[0].message) || {};
+      content = (typeof message.content === 'string' && message.content) || '';
+      reasoning =
+        (typeof message.reasoning_content === 'string' && message.reasoning_content) ||
+        (typeof message.reasoning === 'string' && message.reasoning) ||
+        '';
     } catch (e) {}
     if (!content.trim()) {
-      setStatus('连上了，但正文是空的：这个模型是推理型，换一个。', 'bad');
+      setStatus(
+        reasoning.trim()
+          ? '连上了，但正文是空的：这个模型是推理型，只返回了思考过程。面板里能看思考过程，想要正文就换一个模型。'
+          : '连上了，但正文和思考都是空的，换一个模型试试。',
+        'bad'
+      );
       return;
     }
     setStatus(
