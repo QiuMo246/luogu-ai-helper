@@ -10,7 +10,7 @@
 - 自动抓代码：依次尝试 Monaco、CodeMirror 5/6、Ace、textarea；在 iframe 里也能读（`world: "MAIN"` 桥接）
 - 抓不到代码时可以手动粘贴一次，之后一直用
 - 页面右下角浮窗，流式输出，支持四个快捷提问：帮我找错 / 给我思路 / 检查边界 / 算复杂度
-- 快捷键 `Alt+A` 开合面板，`Ctrl+Enter` 发送
+- 快捷键 `Alt+A` 开合面板，`Enter` 发送，`Shift+Enter` 换行（输入法选字时的 Enter 不发送）
 - 设置页可切换服务商：内置 DeepSeek、OpenRouter，也可以填自定义的 OpenAI 兼容接口；每家的 API Key 分开保存
 - 填好 Base URL 和 API Key 后自动请求 `/models` 拉取可用模型，支持下拉选择、输入关键词筛选和手动刷新，拉取失败也能手填模型名
 - 纯 OpenAI 兼容协议，换 baseUrl 和模型名就能接智谱 / 阿里百炼 / OpenRouter / DeepSeek 等

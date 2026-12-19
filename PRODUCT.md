@@ -20,11 +20,11 @@ web
 
 ## Operating Context
 
-Chrome Manifest V3 扩展；洛谷新版 columba 页面、旧版 article 页面及登录后的 IDE 编辑器；用户通过右下角浮球或 Alt+A 打开面板，通过 Ctrl+Enter 发问。代码自动读取失败时可手动粘贴。
+Chrome Manifest V3 扩展；洛谷新版 columba 页面、旧版 article 页面及登录后的 IDE 编辑器；用户通过右下角浮球或 Alt+A 打开面板，通过 Enter 发问、Shift+Enter 换行。代码自动读取失败时可手动粘贴。
 
 ## Capabilities and Constraints
 
-- 保留题面与代码采集、手动粘贴、流式回复、四个快捷提问、Alt+A、Ctrl+Enter 和 API 配置行为。
+- 保留题面与代码采集、手动粘贴、流式回复、四个快捷提问、Alt+A、Enter 发送 / Shift+Enter 换行和 API 配置行为。
 - 模型服务采用 OpenAI 兼容的 `/chat/completions`；API Key 只存于 Chrome 本地存储，不写入源码。
 - 题面和代码会发送给用户选择的模型服务商；未登录或编辑器不可读时可能抓不到代码。
 - 回复必须适合初中生理解，不输出可直接提交的完整 AC 代码。

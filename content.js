@@ -619,7 +619,7 @@
       <div class="lu-input-wrap">
         <textarea class="lu-input" id="lu-input" aria-label="向陪练提问" placeholder="写下你的问题，例如：这段代码为什么只得 20 分？"></textarea>
         <div class="lu-foot">
-          <div class="lu-hint"><kbd>Ctrl</kbd>+<kbd>Enter</kbd> 发送 · <kbd>Alt</kbd>+<kbd>A</kbd> 开合</div>
+          <div class="lu-hint"><kbd>Enter</kbd> 发送 · <kbd>Shift</kbd>+<kbd>Enter</kbd> 换行 · <kbd>Alt</kbd>+<kbd>A</kbd> 开合</div>
           <button type="button" class="lu-send" id="lu-send"><span id="lu-send-label">发送</span>${ICONS.send}</button>
         </div>
       </div>`;
@@ -651,18 +651,25 @@
     panel.querySelector('#lu-refresh').addEventListener('click', refresh);
     panel.querySelector('#lu-paste').addEventListener('click', openPaste);
     panel.querySelector('#lu-settings').addEventListener('click', openSettings);
-    sendEl.addEventListener('click', () => {
+    const submit = () => {
       const v = inputEl.value;
+      if (!v.trim()) return;
+      if (state.busy) {
+        // 上一个回答还没结束，先别把输入框清空，不然写好的话就没了
+        showToast('上一个问题还没答完，稍等一下');
+        return;
+      }
       inputEl.value = '';
       ask(v);
-    });
+    };
+    sendEl.addEventListener('click', submit);
     inputEl.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
-        e.preventDefault();
-        const v = inputEl.value;
-        inputEl.value = '';
-        ask(v);
-      }
+      if (e.key !== 'Enter') return;
+      // Shift+Enter 换行；输入法选字时的 Enter 不算发送
+      if (e.shiftKey) return;
+      if (e.isComposing || e.keyCode === 229) return;
+      e.preventDefault();
+      submit();
     });
     document.addEventListener('keydown', (e) => {
       if (e.altKey && (e.key === 'a' || e.key === 'A')) {
