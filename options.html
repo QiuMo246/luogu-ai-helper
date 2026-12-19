@@ -73,6 +73,13 @@
   input::placeholder, textarea::placeholder { color: #5f7489; }
   input:focus, textarea:focus { border-color: #7ca9d3; box-shadow: 0 0 0 3px rgba(90,145,198,.12); background: #fff; }
   textarea { resize: vertical; min-height: 190px; line-height: 1.75; }
+  select {
+    width: 100%; min-height: 43px; background: #f8fbfe; color: var(--ink);
+    border: 1px solid #cbdce9; border-radius: 11px; padding: 10px 12px;
+    font-size: 13px; outline: none;
+    transition: border-color .15s ease, box-shadow .15s ease, background .15s ease;
+  }
+  select:focus { border-color: #7ca9d3; box-shadow: 0 0 0 3px rgba(90,145,198,.12); background: #fff; }
   .presets { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 7px; margin-top: 9px; }
   .provider-grid { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 9px; margin-top: 8px; }
   .provider-option { position: relative; display: block; margin: 0; font-weight: 500; cursor: pointer; }
@@ -296,6 +303,14 @@
           <div><label for="temperature">温度</label><input id="temperature" type="number" step="0.1" min="0" max="1.5" /></div>
           <div><label for="maxTokens">最大回复 token</label><input id="maxTokens" type="number" step="128" min="128" max="8192" /></div>
         </div>
+
+        <label for="reasoningEffort">思考强度</label>
+        <select id="reasoningEffort">
+          <option value="default">按模型默认</option>
+          <option value="low">少思考（更快）</option>
+          <option value="none">关闭思考（最快）</option>
+        </select>
+        <p class="tip">只对 OpenRouter 上支持思考开关的模型生效，比如 <code>glm-5.3:free</code> 和 Nemotron 系列；不支持的模型会忽略这一项。调低或关掉思考会明显变快，也更省 token。</p>
       </section>
 
       <section class="section" aria-labelledby="prompt-title">

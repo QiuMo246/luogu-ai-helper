@@ -40,6 +40,8 @@
 
 **推理型模型也能用**（`deepseek-r1`、`glm-4.5-flash`、`GLM-Z1` 这类）：它们把思考过程放在 `reasoning_content` / `reasoning` 字段里，正文可能很晚才出现。扩展会同时读这几个字段，思考过程在气泡里折叠显示，点一下就能展开。这类模型更慢也更费 token，如果只回了思考、没有正文，把「最大回复 token」调大即可。
 
+**思考强度**：设置页里可以选「按模型默认 / 少思考 / 关闭思考」。选中后会往请求里加 OpenRouter 的 `reasoning` 参数，只对 `openrouter.ai` 生效（其他 OpenAI 兼容接口收到未知字段可能报错，所以不发）。对 `z-ai/glm-5.3:free`、Nemotron 这类支持思考开关的模型，调低或关掉思考会明显变快。
+
 ## 安全说明
 
 - **本仓库不含任何 API Key**。代码里 `apiKey` 的默认值是空字符串，key 只存在你浏览器的 `chrome.storage.local` 里，不会上传到别处，也不会进仓库。

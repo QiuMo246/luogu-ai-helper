@@ -57,6 +57,7 @@ const DEFAULTS = {
   apiKey: '',
   temperature: 0.6,
   maxTokens: 1500,
+  reasoningEffort: 'default',
   systemPrompt: DEFAULT_PROMPT
 };
 
@@ -496,6 +497,7 @@ function current() {
     apiKey: form.apiKey,
     temperature: Number($('temperature').value) || 0.6,
     maxTokens: Number($('maxTokens').value) || 1500,
+    reasoningEffort: $('reasoningEffort').value || 'default',
     systemPrompt: $('systemPrompt').value
   };
 }
@@ -523,6 +525,7 @@ async function persist(cfg) {
     apiKey: cfg.apiKey,
     temperature: cfg.temperature,
     maxTokens: cfg.maxTokens,
+    reasoningEffort: cfg.reasoningEffort,
     systemPrompt: cfg.systemPrompt,
     profiles: snapshot
   });
@@ -537,6 +540,7 @@ async function load() {
     'apiKey',
     'temperature',
     'maxTokens',
+    'reasoningEffort',
     'systemPrompt'
   ]);
   profiles = normalizeProfiles(raw.profiles);
@@ -569,6 +573,7 @@ async function load() {
   fillForm(activeProvider);
   $('temperature').value = raw.temperature !== undefined ? raw.temperature : DEFAULTS.temperature;
   $('maxTokens').value = raw.maxTokens !== undefined ? raw.maxTokens : DEFAULTS.maxTokens;
+  $('reasoningEffort').value = raw.reasoningEffort || DEFAULTS.reasoningEffort;
   const storedPrompt = typeof raw.systemPrompt === 'string' ? raw.systemPrompt : '';
   const usesLegacy = LEGACY_PROMPTS.indexOf(storedPrompt.trim()) !== -1;
   $('systemPrompt').value = !storedPrompt.trim() || usesLegacy ? DEFAULT_PROMPT : storedPrompt;
@@ -597,17 +602,22 @@ async function test() {
   setStatus('正在请求 ' + PROVIDERS[cfg.provider].label + ' · ' + cfg.model + ' …');
   const started = Date.now();
   try {
+    const body = {
+      model: cfg.model,
+      messages: [{ role: 'user', content: '只回两个字：在的' }],
+      temperature: 0.2,
+      // 推理型模型会先花掉一大截额度思考，给少了正文必然是空的
+      max_tokens: 1024,
+      stream: false
+    };
+    // 和面板里的提问保持一致：只在 OpenRouter 上带思考强度参数
+    if (cfg.reasoningEffort !== 'default' && /openrouter\.ai/i.test(cfg.baseUrl)) {
+      body.reasoning = cfg.reasoningEffort === 'none' ? { enabled: false } : { effort: cfg.reasoningEffort };
+    }
     const res = await fetch(cfg.baseUrl.replace(/\/+$/, '') + '/chat/completions', {
       method: 'POST',
       headers: { 'content-type': 'application/json', authorization: 'Bearer ' + cfg.apiKey },
-      body: JSON.stringify({
-        model: cfg.model,
-        messages: [{ role: 'user', content: '只回两个字：在的' }],
-        temperature: 0.2,
-        // 推理型模型会先花掉一大截额度思考，给少了正文必然是空的
-        max_tokens: 1024,
-        stream: false
-      })
+      body: JSON.stringify(body)
     });
     const text = await res.text();
     if (!res.ok) {

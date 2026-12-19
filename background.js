@@ -9,6 +9,7 @@ const DEFAULTS = {
   apiKey: '',
   temperature: 0.6,
   maxTokens: 1500,
+  reasoningEffort: 'default',
   systemPrompt: ''
 };
 
@@ -52,19 +53,21 @@ chrome.runtime.onConnect.addListener((port) => {
 
     let res;
     try {
+      const body = {
+        model: cfg.model,
+        messages,
+        stream: true,
+        temperature: Number(cfg.temperature) || 0.6,
+        max_tokens: Number(cfg.maxTokens) || 1500
+      };
+      withReasoning(body, baseUrl, cfg.reasoningEffort);
       res = await fetch(baseUrl + '/chat/completions', {
         method: 'POST',
         headers: {
           'content-type': 'application/json',
           authorization: 'Bearer ' + apiKey
         },
-        body: JSON.stringify({
-          model: cfg.model,
-          messages,
-          stream: true,
-          temperature: Number(cfg.temperature) || 0.6,
-          max_tokens: Number(cfg.maxTokens) || 1500
-        }),
+        body: JSON.stringify(body),
         signal: controller.signal
       });
     } catch (e) {
@@ -186,4 +189,17 @@ function safePost(port, payload) {
   try {
     port.postMessage(payload);
   } catch (e) {}
+}
+
+/**
+ * 思考强度：只有 OpenRouter 支持用 reasoning 字段调思考。
+ * 其他 OpenAI 兼容接口收到未知字段可能直接报错，所以只对 openrouter.ai 生效。
+ */
+function withReasoning(body, baseUrl, effort) {
+  const mode = String(effort || 'default');
+  if (mode === 'default') return body;
+  if (!/openrouter\.ai/i.test(String(baseUrl || ''))) return body;
+  if (mode === 'none') body.reasoning = { enabled: false };
+  else if (mode === 'low') body.reasoning = { effort: 'low' };
+  return body;
 }
